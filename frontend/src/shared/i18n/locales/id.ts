@@ -57,6 +57,7 @@ export const id: typeof en = {
     theme: { title: 'Tema: {{theme}}', light: 'Terang', dark: 'Gelap', system: 'Sistem' },
     navigation: {
       menu: 'Menu navigasi',
+      dashboard: 'Dasbor',
       databases: 'Database',
       storages: 'Penyimpanan',
       notifiers: 'Kanal notifikasi',
@@ -322,6 +323,60 @@ export const id: typeof en = {
       openInNewTab: 'Klik untuk membuka di tab baru',
       copied: 'Endpoint pemeriksaan ketersediaan disalin ke clipboard',
       description: 'Gunakan endpoint ini untuk memantau ketersediaan sistem Databasus',
+    },
+  },
+  dashboard: {
+    tiles: {
+      databases: 'Database',
+      backups: 'Backup',
+      backupsSize: 'Total ukuran backup',
+      backupsSizeHint:
+        'Menghitung backup yang berhasil dan segmen WAL, satu kali untuk setiap penyimpanan yang menyimpannya.',
+      spaceLeft: 'Ruang tersisa',
+      spaceLeftHint:
+        'Ruang kosong pada penyimpanan yang dapat melaporkannya. Penyimpanan lokal di disk yang sama dihitung satu kali. S3, Azure Blob, dan FTP tidak dapat melaporkan ruang.',
+      workspaceOfInstallation: '{{workspaceValue}} / {{installationValue}}',
+      workspaceOfInstallationHint: 'Workspace ini / semua workspace',
+    },
+    storages: {
+      title: 'Penyimpanan',
+      refresh: 'Muat ulang data ruang',
+      empty: 'Workspace ini belum memiliki penyimpanan',
+      columns: {
+        storage: 'Penyimpanan',
+        type: 'Jenis',
+        databases: 'Database',
+        backupsSize: 'Ukuran backup',
+        used: 'Terpakai',
+        free: 'Kosong',
+        total: 'Total',
+        usage: 'Pemakaian',
+        estimatedFull: 'Perkiraan penuh',
+      },
+      spaceUnavailable: 'Tidak dilaporkan oleh jenis penyimpanan ini',
+      spaceError: 'Ruang tidak dapat dibaca',
+      forecast: {
+        notFillingUp: 'Tidak bertambah penuh',
+        collecting: 'Mengumpulkan data: {{sampleCount}}/{{requiredSampleCount}} hari',
+        collectingHint:
+          'Ruang dicatat sekali sehari. Perkiraan muncul setelah satu minggu pencatatan dan memakai data 30 hari terakhir.',
+      },
+    },
+    list: {
+      title: 'Database',
+      empty: 'Workspace ini belum memiliki database',
+      columns: {
+        database: 'Database',
+        healthcheck: 'Pemeriksaan ketersediaan',
+        backups: 'Backup',
+        meanSize: 'Ukuran rata-rata',
+        totalSize: 'Ukuran total',
+        lastBackup: 'Backup terakhir',
+        storage: 'Penyimpanan',
+      },
+      successfulBackups: 'Berhasil: {{successfulBackupsCount}}',
+      failedBackups: 'Gagal: {{failedBackupsCount}}',
+      noBackups: 'Belum ada backup',
     },
   },
   databases: {

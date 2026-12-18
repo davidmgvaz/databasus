@@ -1,5 +1,5 @@
 import { Button, Loader, Tooltip } from '@mantine/core';
-import { HardDrive } from 'lucide-react';
+import { HardDrive, LayoutDashboard } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
@@ -12,6 +12,7 @@ import {
 } from '@/entities/instance-backups';
 import { type InstanceSettings, TwoFactorRequirement } from '@/entities/users';
 import { CreateWorkspaceDialog } from '@/features/create-workspace';
+import { DashboardPage } from '@/pages/dashboard';
 import { DatabasesPage } from '@/pages/databases';
 import {
   INSTANCE_BACKUPS_HEADING_ID,
@@ -94,16 +95,23 @@ export const ApplicationScreen = () => {
   const isNewGitHubVersionAvailable = useIsNewGitHubVersionAvailable();
   const getTabPath = (section: MainTab) =>
     getApplicationPath({ section, workspaceId: selectedWorkspace?.id });
-  const isWorkspaceSection = ['databases', 'storages', 'notifiers', 'settings'].includes(
-    selectedTab,
-  );
+  const isWorkspaceSection = [
+    'dashboard',
+    'databases',
+    'storages',
+    'notifiers',
+    'settings',
+  ].includes(selectedTab);
   const isUnavailableSection =
     !isAdmin && (selectedTab === 'users' || selectedTab === 'databasus-settings');
   const isUnavailableWorkspace =
     isWorkspaceSection && address.workspaceId !== selectedWorkspace?.id;
   const canonicalPath =
     isUnavailableSection || isUnavailableWorkspace
-      ? getApplicationPath({ section: 'databases', workspaceId: selectedWorkspace?.id })
+      ? getApplicationPath({
+          section: selectedTab === 'dashboard' ? 'dashboard' : 'databases',
+          workspaceId: selectedWorkspace?.id,
+        })
       : isWorkspaceSection && !selectedWorkspace
         ? '/'
         : location.pathname;
@@ -146,6 +154,14 @@ export const ApplicationScreen = () => {
     diskUsage && diskUsage.usedSpaceBytes / diskUsage.totalSpaceBytes > 0.95;
 
   const tabs: SidebarTab[] = [
+    {
+      text: t('app.navigation.dashboard'),
+      name: 'dashboard',
+      icon: LayoutDashboard,
+      isAdminOnly: false,
+      marginTop: '0px',
+      isVisible: true,
+    },
     {
       text: t('app.navigation.databases'),
       name: 'databases',
@@ -334,9 +350,16 @@ export const ApplicationScreen = () => {
                 />
               )}
               {selectedTab === 'users' && isAdmin && <UsersPage />}
-              {['databases', 'storages', 'notifiers', 'settings'].includes(selectedTab) &&
+              {isWorkspaceSection &&
                 (selectedWorkspace && address.workspaceId === selectedWorkspace.id ? (
                   <Fragment key={selectedWorkspace.id}>
+                    {selectedTab === 'dashboard' && (
+                      <DashboardPage
+                        workspace={selectedWorkspace}
+                        isInstanceAdmin={isAdmin}
+                        onUnavailable={startup.reconcileUnavailableWorkspace}
+                      />
+                    )}
                     {selectedTab === 'databases' && (
                       <DatabasesPage
                         navigationIntent={navigationIntent}

@@ -11,7 +11,8 @@ import (
 )
 
 type Repositories struct {
-	usage *usageRepository
+	usage  *usageRepository
+	totals *totalsRepository
 }
 
 type usageRepository struct {
@@ -19,7 +20,7 @@ type usageRepository struct {
 }
 
 func NewRepositories(db *gorm.DB) Repositories {
-	return Repositories{usage: &usageRepository{db: db}}
+	return Repositories{usage: &usageRepository{db: db}, totals: &totalsRepository{db: db}}
 }
 
 func (r *usageRepository) getDatabaseUsage(ctx context.Context, databaseID uuid.UUID) (float64, error) {

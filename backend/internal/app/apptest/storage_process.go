@@ -42,5 +42,6 @@ func openLocalStorage(t *testing.T, dsn, folder string) (storages.Module, *datab
 		Clock:               clock.NewSystem(),
 		LocalFolders:        storages.LocalFolders{DataFolder: folder, TempFolder: "/tmp", ReservedFolders: nil},
 		FileTimings:         storages.ProductionFileTimings(),
+		Cache:               nil,
 	}), transactor
 }

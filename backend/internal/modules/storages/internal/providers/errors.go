@@ -13,6 +13,9 @@ var (
 	// ErrFileNotFound is a stored file that its storage no longer holds, such as a backup file that
 	// was not copied to the host a recovered local storage now points at.
 	ErrFileNotFound = errors.New("the file is missing from its storage")
+	// ErrSpaceNotReported means the destination itself has no way to tell its space, such as an SFTP
+	// server without the statvfs extension. It is an answer, not a failure.
+	ErrSpaceNotReported = errors.New("the destination does not report its space")
 )
 
 // NewInvalidSettingError is the problem of a setting the provider refuses, named by its field in the

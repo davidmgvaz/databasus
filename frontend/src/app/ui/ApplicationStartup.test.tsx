@@ -16,6 +16,9 @@ import { renderScreen } from '@/shared/lib/test/renderScreen';
 
 vi.hoisted(() => vi.stubEnv('VITE_APP_VERSION', '1.0.0'));
 afterAll(() => vi.unstubAllEnvs());
+// These scenarios start at `/` and test other sections than the dashboard it opens.
+vi.mock('@/shared/navigation/LANDING_SECTION', () => ({ LANDING_SECTION: 'databases' }));
+
 const server = setUpMockApi();
 const user = {
   id: 'owner-id',

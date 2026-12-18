@@ -16,6 +16,7 @@ import (
 	"databasus-backend/internal/lib/apierror"
 	"databasus-backend/internal/lib/audit"
 	"databasus-backend/internal/lib/background"
+	"databasus-backend/internal/lib/cache"
 	"databasus-backend/internal/lib/clock"
 	"databasus-backend/internal/lib/crypto"
 	"databasus-backend/internal/lib/database"
@@ -30,6 +31,7 @@ import (
 	"databasus-backend/internal/modules/storages/internal/providers/nas"
 	"databasus-backend/internal/modules/storages/internal/providers/s3"
 	"databasus-backend/internal/modules/storages/internal/providers/sftp"
+	"databasus-backend/internal/modules/storages/internal/space"
 	"databasus-backend/internal/modules/storages/internal/storage"
 	"databasus-backend/internal/modules/storages/internal/upgrade"
 	"databasus-backend/internal/modules/users"
@@ -77,6 +79,15 @@ type (
 	FileDeletionRequest = files.FileDeletionRequest
 	CleanupScope        = files.CleanupScope
 	CleanupSummary      = files.CleanupSummary
+	// SpaceReading is how full a storage is, or why that is unknown.
+	SpaceReading = space.Reading
+	// SpaceSample is the space of a storage recorded on one UTC day.
+	SpaceSample = space.Sample
+)
+
+const (
+	SpaceReadingStatusAvailable   = space.ReadingStatusAvailable
+	SpaceReadingStatusUnavailable = space.ReadingStatusUnavailable
 )
 
 var (
@@ -157,6 +168,17 @@ type Module interface {
 	// handlers run in the order they subscribed.
 	SubscribeToStorageDeleting(handler StorageDeletingHandler)
 	GetJobs() []background.Job
+
+	// The space reads and GetWorkspaceStorages serve the dashboard and check no access.
+	// GetWorkspaceStorages orders by name and ID.
+	GetWorkspaceStorages(ctx context.Context, workspaceID uuid.UUID) ([]Storage, error)
+	// GetSpaceReadings contacts the storages, or reuses a reading at most a minute old, and answers in
+	// their order. A storage that cannot be read gets a reading with the error.
+	GetSpaceReadings(ctx context.Context, storagesToRead []Storage) ([]SpaceReading, error)
+	// GetSpaceSamples lists the samples of each storage from the oldest to the newest.
+	GetSpaceSamples(
+		ctx context.Context, storageIDs []uuid.UUID, since time.Time,
+	) (map[uuid.UUID][]SpaceSample, error)
 }
 
 type Deps struct {
@@ -171,6 +193,8 @@ type Deps struct {
 	Clock               clock.Source
 	LocalFolders        LocalFolders
 	FileTimings         FileTimings
+	// Cache keeps space readings for a minute, so a refreshed page does not contact every storage again.
+	Cache cache.Store
 }
 
 // NormalizeRecoveredState prepares the storages tables of a database a recovery staged: the lost
@@ -258,6 +282,14 @@ func New(deps Deps) Module {
 		Transfers:   transferService,
 		Files:       fileStore,
 		DeletionJob: deletionJob,
+		Spaces: space.NewService(space.Deps{
+			Repositories: space.NewRepositories(deps.DB),
+			Storages:     storageService,
+			Settings:     settingsReader,
+			Registry:     registry,
+			Cache:        deps.Cache,
+			Logger:       deps.Logger,
+		}),
 		Handler: storageshttpapi.NewHandler(storageshttpapi.Deps{
 			Storages:  storageService,
 			Transfers: transferService,

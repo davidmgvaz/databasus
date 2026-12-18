@@ -126,6 +126,39 @@ func (e CreatedWorkspaceInvitationEmailDelivery) Valid() bool {
 	}
 }
 
+// Defines values for DashboardDatabaseType.
+const (
+	DashboardDatabaseTypeFILES            DashboardDatabaseType = "FILES"
+	DashboardDatabaseTypeMARIADB          DashboardDatabaseType = "MARIADB"
+	DashboardDatabaseTypeMONGODB          DashboardDatabaseType = "MONGODB"
+	DashboardDatabaseTypeMYSQL            DashboardDatabaseType = "MYSQL"
+	DashboardDatabaseTypePOSTGRESLOGICAL  DashboardDatabaseType = "POSTGRES_LOGICAL"
+	DashboardDatabaseTypePOSTGRESPHYSICAL DashboardDatabaseType = "POSTGRES_PHYSICAL"
+	DashboardDatabaseTypeSQLITE           DashboardDatabaseType = "SQLITE"
+)
+
+// Valid indicates whether the value is a known member of the DashboardDatabaseType enum.
+func (e DashboardDatabaseType) Valid() bool {
+	switch e {
+	case DashboardDatabaseTypeFILES:
+		return true
+	case DashboardDatabaseTypeMARIADB:
+		return true
+	case DashboardDatabaseTypeMONGODB:
+		return true
+	case DashboardDatabaseTypeMYSQL:
+		return true
+	case DashboardDatabaseTypePOSTGRESLOGICAL:
+		return true
+	case DashboardDatabaseTypePOSTGRESPHYSICAL:
+		return true
+	case DashboardDatabaseTypeSQLITE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DatabaseConnectionFailure.
 const (
 	DatabaseConnectionFailureBADCREDENTIALS                 DatabaseConnectionFailure = "BAD_CREDENTIALS"
@@ -1971,6 +2004,30 @@ func (e SshAuthType) Valid() bool {
 	}
 }
 
+// Defines values for StorageFullForecastStatus.
+const (
+	StorageFullForecastStatusCOLLECTING    StorageFullForecastStatus = "COLLECTING"
+	StorageFullForecastStatusFILLINGUP     StorageFullForecastStatus = "FILLING_UP"
+	StorageFullForecastStatusNOTAPPLICABLE StorageFullForecastStatus = "NOT_APPLICABLE"
+	StorageFullForecastStatusNOTFILLINGUP  StorageFullForecastStatus = "NOT_FILLING_UP"
+)
+
+// Valid indicates whether the value is a known member of the StorageFullForecastStatus enum.
+func (e StorageFullForecastStatus) Valid() bool {
+	switch e {
+	case StorageFullForecastStatusCOLLECTING:
+		return true
+	case StorageFullForecastStatusFILLINGUP:
+		return true
+	case StorageFullForecastStatusNOTAPPLICABLE:
+		return true
+	case StorageFullForecastStatusNOTFILLINGUP:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StorageMovedWithDatabaseType.
 const (
 	StorageMovedWithDatabaseTypeMOVEWITHDATABASE StorageMovedWithDatabaseType = "MOVE_WITH_DATABASE"
@@ -1980,6 +2037,27 @@ const (
 func (e StorageMovedWithDatabaseType) Valid() bool {
 	switch e {
 	case StorageMovedWithDatabaseTypeMOVEWITHDATABASE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StorageSpaceStatus.
+const (
+	StorageSpaceStatusAVAILABLE   StorageSpaceStatus = "AVAILABLE"
+	StorageSpaceStatusERROR       StorageSpaceStatus = "ERROR"
+	StorageSpaceStatusUNAVAILABLE StorageSpaceStatus = "UNAVAILABLE"
+)
+
+// Valid indicates whether the value is a known member of the StorageSpaceStatus enum.
+func (e StorageSpaceStatus) Valid() bool {
+	switch e {
+	case StorageSpaceStatusAVAILABLE:
+		return true
+	case StorageSpaceStatusERROR:
+		return true
+	case StorageSpaceStatusUNAVAILABLE:
 		return true
 	default:
 		return false
@@ -2808,6 +2886,123 @@ type CreatedWorkspaceInvitation struct {
 // CreatedWorkspaceInvitationEmailDelivery Present when the request named an email address; `FAILED` when the mail server did not take the message, while the invitation stays live
 type CreatedWorkspaceInvitationEmailDelivery string
 
+// DashboardDatabase One database on the dashboard
+type DashboardDatabase struct {
+	// BackupsCount The number of kept backups of every status, without WAL segments
+	BackupsCount int64 `json:"backupsCount"`
+
+	// CompletedBackupsCount The number of completed backups
+	CompletedBackupsCount int64 `json:"completedBackupsCount"`
+
+	// FailedBackupsCount The number of failed backups; canceled ones are not failed
+	FailedBackupsCount int64 `json:"failedBackupsCount"`
+
+	// HealthStatus The outcome of the last scheduled health check, absent while health checks are off
+	HealthStatus *DatabaseHealthStatus `json:"healthStatus,omitempty"`
+
+	// Id The ID of the database
+	Id openapi_types.UUID `json:"id"`
+
+	// LastBackupErrorMessage The error of the last failed backup, absent after a success
+	LastBackupErrorMessage *string `json:"lastBackupErrorMessage,omitempty"`
+
+	// LastBackupTime The time of the newest successful backup, absent before the first
+	LastBackupTime *time.Time `json:"lastBackupTime,omitempty"`
+
+	// MeanBackupSizeMb The mean size of a completed backup in megabytes, absent without completed backups
+	MeanBackupSizeMb *float64 `json:"meanBackupSizeMb,omitempty"`
+
+	// Name The name of the database
+	Name string `json:"name"`
+
+	// RecentHealthcheckAttempts Up to ten of the last health checks, newest first; empty while health checks are off
+	RecentHealthcheckAttempts []DashboardHealthcheckAttempt `json:"recentHealthcheckAttempts"`
+
+	// Storages The storages the database backs up to, in the order of its backup config
+	Storages []DashboardDatabaseStorage `json:"storages"`
+
+	// TotalStoredSizeMb The size of completed backups and archived WAL in megabytes, once per storage that keeps them
+	TotalStoredSizeMb float64 `json:"totalStoredSizeMb"`
+
+	// Type The type of a database
+	Type DashboardDatabaseType `json:"type"`
+}
+
+// DashboardDatabaseStorage A storage a database backs up to
+type DashboardDatabaseStorage struct {
+	// Id The ID of the storage
+	Id openapi_types.UUID `json:"id"`
+
+	// Name The name of the storage
+	Name string `json:"name"`
+
+	// Type The provider of a storage
+	Type StorageType `json:"type"`
+}
+
+// DashboardDatabaseType The type of a database
+type DashboardDatabaseType string
+
+// DashboardHealthcheckAttempt The outcome of one health check
+type DashboardHealthcheckAttempt struct {
+	// CreatedAt The time of the check
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Status The outcome of the last scheduled health check, absent while health checks are off
+	Status *DatabaseHealthStatus `json:"status,omitempty"`
+}
+
+// DashboardStorage One storage on the dashboard
+type DashboardStorage struct {
+	// DatabasesCount The number of databases that back up to the storage
+	DatabasesCount int64 `json:"databasesCount"`
+
+	// FullForecast When the storage fills up if its usage keeps the trend of the last 30 days
+	FullForecast StorageFullForecast `json:"fullForecast"`
+
+	// Id The ID of the storage
+	Id openapi_types.UUID `json:"id"`
+
+	// Name The name of the storage
+	Name string `json:"name"`
+
+	// Space The space of the disk or quota behind a storage, present only with the status AVAILABLE
+	Space *StorageSpace `json:"space,omitempty"`
+
+	// SpaceErrorMessage Why the space could not be read, present only with the status ERROR
+	SpaceErrorMessage *string `json:"spaceErrorMessage,omitempty"`
+
+	// SpaceStatus Whether the space is known, cannot be reported by this storage or could not be read
+	SpaceStatus StorageSpaceStatus `json:"spaceStatus"`
+
+	// StoredSizeMb The size of the completed backups and archived WAL the storage keeps, in megabytes
+	StoredSizeMb float64 `json:"storedSizeMb"`
+
+	// Type The provider of a storage
+	Type StorageType `json:"type"`
+}
+
+// DashboardStorages The storages of a workspace with their space
+type DashboardStorages struct {
+	// FreeSpaceBytes The free space of the storages that report it, counting local storages on one disk once; absent when none reports it
+	FreeSpaceBytes *int64 `json:"freeSpaceBytes,omitempty"`
+
+	// Storages The storages of the workspace, ordered by name
+	Storages []DashboardStorage `json:"storages"`
+}
+
+// DashboardTotals Backup totals of a workspace or of the installation
+type DashboardTotals struct {
+	// BackupsCount The number of kept backups of every status, without WAL segments
+	BackupsCount int64 `json:"backupsCount"`
+
+	// DatabasesCount The number of databases
+	DatabasesCount int64 `json:"databasesCount"`
+
+	// TotalStoredSizeMb The size of completed backups and archived WAL in megabytes, once per storage that keeps them
+	TotalStoredSizeMb float64 `json:"totalStoredSizeMb"`
+}
+
 // Database A database a workspace backs up, without its secrets
 type Database struct {
 	// HealthStatus The outcome of the last scheduled health check, absent while health checks are off
@@ -3296,6 +3491,12 @@ type IdentityConfirmation struct {
 
 // IdentityConfirmationMethod `EMAIL` when a code was emailed, `AUTHENTICATOR_APP` when root admin confirms with a current app code or an unused recovery code and nothing was sent
 type IdentityConfirmationMethod string
+
+// InstallationStorageTotals The space of the storages of every workspace
+type InstallationStorageTotals struct {
+	// FreeSpaceBytes The free space of the storages that report it, counting local storages on one disk once; absent when none reports it
+	FreeSpaceBytes *int64 `json:"freeSpaceBytes,omitempty"`
+}
 
 // InstallationType Running installation mode, processor architecture and installation method.
 //
@@ -5195,6 +5396,24 @@ type StorageCreate struct {
 	WorkspaceId openapi_types.UUID `json:"workspaceId"`
 }
 
+// StorageFullForecast When the storage fills up if its usage keeps the trend of the last 30 days
+type StorageFullForecast struct {
+	// EstimatedFullAt The estimated time the storage is full, present only with the status FILLING_UP
+	EstimatedFullAt *time.Time `json:"estimatedFullAt,omitempty"`
+
+	// RequiredSampleCount The number of recorded days a forecast needs
+	RequiredSampleCount int `json:"requiredSampleCount"`
+
+	// SampleCount The number of days recorded in the last 30 days
+	SampleCount int `json:"sampleCount"`
+
+	// Status NOT_APPLICABLE for a storage that does not report its space, COLLECTING until enough days are recorded, then FILLING_UP, or NOT_FILLING_UP when usage is flat, falls or would take over ten years to fill the storage
+	Status StorageFullForecastStatus `json:"status"`
+}
+
+// StorageFullForecastStatus NOT_APPLICABLE for a storage that does not report its space, COLLECTING until enough days are recorded, then FILLING_UP, or NOT_FILLING_UP when usage is flat, falls or would take over ten years to fill the storage
+type StorageFullForecastStatus string
+
 // StorageMovedWithDatabase Every storage of the database's list moves to the target workspace too; no other database may list one of them or have a copy of its backup in one of them
 type StorageMovedWithDatabase struct {
 	// Type Always `MOVE_WITH_DATABASE`
@@ -5229,6 +5448,21 @@ type StorageSettingsTest struct {
 	// WorkspaceId The workspace the test is made in
 	WorkspaceId openapi_types.UUID `json:"workspaceId"`
 }
+
+// StorageSpace The space of the disk or quota behind a storage, present only with the status AVAILABLE
+type StorageSpace struct {
+	// FreeBytes The space still available to Databasus
+	FreeBytes int64 `json:"freeBytes"`
+
+	// TotalBytes The whole space
+	TotalBytes int64 `json:"totalBytes"`
+
+	// UsedBytes The used space, including files Databasus did not write
+	UsedBytes int64 `json:"usedBytes"`
+}
+
+// StorageSpaceStatus Whether the space is known, cannot be reported by this storage or could not be read
+type StorageSpaceStatus string
 
 // StorageSwitchedOnTransfer The database's storage list is replaced by one storage of the target workspace; the copies in the previous storages and the backups left without a stored copy are removed from the catalog, and their files are deleted in the background
 type StorageSwitchedOnTransfer struct {
@@ -6008,6 +6242,15 @@ type Workspace struct {
 type WorkspaceCreate struct {
 	// Name The name of the workspace
 	Name string `json:"name"`
+}
+
+// WorkspaceDashboard The databases of a workspace with their health and backup totals
+type WorkspaceDashboard struct {
+	// Databases The databases of the workspace, ordered by name
+	Databases []DashboardDatabase `json:"databases"`
+
+	// Totals Backup totals of a workspace or of the installation
+	Totals DashboardTotals `json:"totals"`
 }
 
 // WorkspaceInvitation A live invitation into a workspace, without its link
@@ -8219,6 +8462,20 @@ type ClientInterface interface {
 	// Corresponds with GET /backup-configs/{databaseId}/storage-removal-impacts (the `GetBackupConfigStorageRemovalImpact` operationId).
 	GetBackupConfigStorageRemovalImpact(ctx context.Context, databaseId BackupConfigDatabaseId, params *GetBackupConfigStorageRemovalImpactParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetWorkspaceDashboard Get the databases of a workspace with their health and backup totals
+	//
+	// Needs WORKSPACE_VIEWER. Lists every database of the workspace, ordered by name, with its last health checks and the totals of the backups it keeps, followed by the workspace totals. `backupsCount` includes backups of every status and, for physical databases, both FULL and INCREMENTAL backups. Stored sizes count completed backups and archived WAL once per storage that keeps them. An outsider or a missing workspace gets 404 not_found.
+	//
+	// Corresponds with GET /dashboards/{workspaceId} (the `GetWorkspaceDashboard` operationId).
+	GetWorkspaceDashboard(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDashboardStorages Get the storages of a workspace with their space and full date
+	//
+	// Needs WORKSPACE_VIEWER. Contacts the storages that can report their space, or reuses a reading at most a minute old. LOCAL, NAS and SFTP storages report it; S3, AZURE_BLOB and FTP do not. A storage that cannot be read has the status ERROR and does not fail the request. An outsider or a missing workspace gets 404 not_found.
+	//
+	// Corresponds with GET /dashboards/{workspaceId}/storages (the `GetDashboardStorages` operationId).
+	GetDashboardStorages(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// TestDatabaseSettingsWithBody Test the connection with settings that are not saved
 	//
 	// For logical PostgreSQL, validation rejects roles subject to row-level security (RLS) on included table data, accounting for effective ownership and RLS bypass privileges. Needs the role `WORKSPACE_MEMBER` or higher in the workspace, because a test connects wherever the request points. With `databaseId`, a secret the request leaves out is taken from that database, which must belong to the same workspace, or the answer is 404 `not_found`; settings of another type than that database's get 400 `invalid_request`. With another resource address than the database's, a secret the settings use must be sent again or the answer is 400 `invalid_request`, as in `updateDatabase`. Nothing connects on a refusal, and nothing is saved.
@@ -8437,6 +8694,18 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /healthcheck-configs/{databaseId} (the `UpdateHealthcheckConfig` operationId).
 	UpdateHealthcheckConfig(ctx context.Context, databaseId openapi_types.UUID, body UpdateHealthcheckConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetInstallationStorageTotals Get the free space of the storages of every workspace
+	//
+	// Contacts every storage that can report its space, or reuses a reading at most a minute old.
+	//
+	// Corresponds with GET /installation-storage-totals (the `GetInstallationStorageTotals` operationId).
+	GetInstallationStorageTotals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetInstallationTotals Get the database count and backup totals of every workspace
+	//
+	// Corresponds with GET /installation-totals (the `GetInstallationTotals` operationId).
+	GetInstallationTotals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListInstanceBackupDestinations List the storages root admin can select or exclude as destinations
 	//
@@ -9834,6 +10103,40 @@ func (c *Client) GetBackupConfigStorageRemovalImpact(ctx context.Context, databa
 	return c.Client.Do(req)
 }
 
+// GetWorkspaceDashboard Get the databases of a workspace with their health and backup totals
+//
+// Needs WORKSPACE_VIEWER. Lists every database of the workspace, ordered by name, with its last health checks and the totals of the backups it keeps, followed by the workspace totals. `backupsCount` includes backups of every status and, for physical databases, both FULL and INCREMENTAL backups. Stored sizes count completed backups and archived WAL once per storage that keeps them. An outsider or a missing workspace gets 404 not_found.
+//
+// Corresponds with GET /dashboards/{workspaceId} (the `GetWorkspaceDashboard` operationId).
+func (c *Client) GetWorkspaceDashboard(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkspaceDashboardRequest(c.Server, workspaceId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetDashboardStorages Get the storages of a workspace with their space and full date
+//
+// Needs WORKSPACE_VIEWER. Contacts the storages that can report their space, or reuses a reading at most a minute old. LOCAL, NAS and SFTP storages report it; S3, AZURE_BLOB and FTP do not. A storage that cannot be read has the status ERROR and does not fail the request. An outsider or a missing workspace gets 404 not_found.
+//
+// Corresponds with GET /dashboards/{workspaceId}/storages (the `GetDashboardStorages` operationId).
+func (c *Client) GetDashboardStorages(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDashboardStoragesRequest(c.Server, workspaceId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // TestDatabaseSettingsWithBody Test the connection with settings that are not saved
 //
 // For logical PostgreSQL, validation rejects roles subject to row-level security (RLS) on included table data, accounting for effective ownership and RLS bypass privileges. Needs the role `WORKSPACE_MEMBER` or higher in the workspace, because a test connects wherever the request points. With `databaseId`, a secret the request leaves out is taken from that database, which must belong to the same workspace, or the answer is 404 `not_found`; settings of another type than that database's get 400 `invalid_request`. With another resource address than the database's, a secret the settings use must be sent again or the answer is 400 `invalid_request`, as in `updateDatabase`. Nothing connects on a refusal, and nothing is saved.
@@ -10313,6 +10616,38 @@ func (c *Client) UpdateHealthcheckConfigWithBody(ctx context.Context, databaseId
 // Corresponds with PUT /healthcheck-configs/{databaseId} (the `UpdateHealthcheckConfig` operationId).
 func (c *Client) UpdateHealthcheckConfig(ctx context.Context, databaseId openapi_types.UUID, body UpdateHealthcheckConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateHealthcheckConfigRequest(c.Server, databaseId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetInstallationStorageTotals Get the free space of the storages of every workspace
+//
+// Contacts every storage that can report its space, or reuses a reading at most a minute old.
+//
+// Corresponds with GET /installation-storage-totals (the `GetInstallationStorageTotals` operationId).
+func (c *Client) GetInstallationStorageTotals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetInstallationStorageTotalsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetInstallationTotals Get the database count and backup totals of every workspace
+//
+// Corresponds with GET /installation-totals (the `GetInstallationTotals` operationId).
+func (c *Client) GetInstallationTotals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetInstallationTotalsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -13524,6 +13859,74 @@ func NewGetBackupConfigStorageRemovalImpactRequest(server string, databaseId Bac
 	return req, nil
 }
 
+// NewGetWorkspaceDashboardRequest constructs an http.Request for the GetWorkspaceDashboard method
+func NewGetWorkspaceDashboardRequest(server string, workspaceId WorkspaceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "workspaceId", workspaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/dashboards/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetDashboardStoragesRequest constructs an http.Request for the GetDashboardStorages method
+func NewGetDashboardStoragesRequest(server string, workspaceId WorkspaceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "workspaceId", workspaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/dashboards/" + pathParam0 + "/storages"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewTestDatabaseSettingsRequest calls the generic TestDatabaseSettings builder with application/json body
 func NewTestDatabaseSettingsRequest(server string, body TestDatabaseSettingsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -14307,6 +14710,60 @@ func NewUpdateHealthcheckConfigRequestWithBody(server string, databaseId openapi
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetInstallationStorageTotalsRequest constructs an http.Request for the GetInstallationStorageTotals method
+func NewGetInstallationStorageTotalsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/installation-storage-totals"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetInstallationTotalsRequest constructs an http.Request for the GetInstallationTotals method
+func NewGetInstallationTotalsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/installation-totals"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -19338,6 +19795,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /backup-configs/{databaseId}/storage-removal-impacts (the `GetBackupConfigStorageRemovalImpact` operationId).
 	GetBackupConfigStorageRemovalImpactWithResponse(ctx context.Context, databaseId BackupConfigDatabaseId, params *GetBackupConfigStorageRemovalImpactParams, reqEditors ...RequestEditorFn) (*GetBackupConfigStorageRemovalImpactResponse, error)
 
+	// GetWorkspaceDashboardWithResponse Get the databases of a workspace with their health and backup totals
+	//
+	// Needs WORKSPACE_VIEWER. Lists every database of the workspace, ordered by name, with its last health checks and the totals of the backups it keeps, followed by the workspace totals. `backupsCount` includes backups of every status and, for physical databases, both FULL and INCREMENTAL backups. Stored sizes count completed backups and archived WAL once per storage that keeps them. An outsider or a missing workspace gets 404 not_found.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /dashboards/{workspaceId} (the `GetWorkspaceDashboard` operationId).
+	GetWorkspaceDashboardWithResponse(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*GetWorkspaceDashboardResponse, error)
+
+	// GetDashboardStoragesWithResponse Get the storages of a workspace with their space and full date
+	//
+	// Needs WORKSPACE_VIEWER. Contacts the storages that can report their space, or reuses a reading at most a minute old. LOCAL, NAS and SFTP storages report it; S3, AZURE_BLOB and FTP do not. A storage that cannot be read has the status ERROR and does not fail the request. An outsider or a missing workspace gets 404 not_found.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /dashboards/{workspaceId}/storages (the `GetDashboardStorages` operationId).
+	GetDashboardStoragesWithResponse(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*GetDashboardStoragesResponse, error)
+
 	// TestDatabaseSettingsWithBodyWithResponse Test the connection with settings that are not saved
 	//
 	// For logical PostgreSQL, validation rejects roles subject to row-level security (RLS) on included table data, accounting for effective ownership and RLS bypass privileges. Needs the role `WORKSPACE_MEMBER` or higher in the workspace, because a test connects wherever the request points. With `databaseId`, a secret the request leaves out is taken from that database, which must belong to the same workspace, or the answer is 404 `not_found`; settings of another type than that database's get 400 `invalid_request`. With another resource address than the database's, a secret the settings use must be sent again or the answer is 400 `invalid_request`, as in `updateDatabase`. Nothing connects on a refusal, and nothing is saved.
@@ -19574,6 +20049,22 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /healthcheck-configs/{databaseId} (the `UpdateHealthcheckConfig` operationId).
 	UpdateHealthcheckConfigWithResponse(ctx context.Context, databaseId openapi_types.UUID, body UpdateHealthcheckConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateHealthcheckConfigResponse, error)
+
+	// GetInstallationStorageTotalsWithResponse Get the free space of the storages of every workspace
+	//
+	// Contacts every storage that can report its space, or reuses a reading at most a minute old.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /installation-storage-totals (the `GetInstallationStorageTotals` operationId).
+	GetInstallationStorageTotalsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetInstallationStorageTotalsResponse, error)
+
+	// GetInstallationTotalsWithResponse Get the database count and backup totals of every workspace
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /installation-totals (the `GetInstallationTotals` operationId).
+	GetInstallationTotalsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetInstallationTotalsResponse, error)
 
 	// ListInstanceBackupDestinationsWithResponse List the storages root admin can select or exclude as destinations
 	//
@@ -21363,6 +21854,158 @@ func (r GetBackupConfigStorageRemovalImpactResponse) ContentType() string {
 	return ""
 }
 
+type GetWorkspaceDashboardResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkspaceDashboard
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkspaceDashboardResponse) GetJSON200() *WorkspaceDashboard {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetWorkspaceDashboardResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetWorkspaceDashboardResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetWorkspaceDashboardResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetWorkspaceDashboardResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetWorkspaceDashboardResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkspaceDashboardResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkspaceDashboardResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkspaceDashboardResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkspaceDashboardResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetDashboardStoragesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DashboardStorages
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetDashboardStoragesResponse) GetJSON200() *DashboardStorages {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetDashboardStoragesResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetDashboardStoragesResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetDashboardStoragesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetDashboardStoragesResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetDashboardStoragesResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetDashboardStoragesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDashboardStoragesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDashboardStoragesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDashboardStoragesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type TestDatabaseSettingsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -22690,6 +23333,130 @@ func (r UpdateHealthcheckConfigResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateHealthcheckConfigResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetInstallationStorageTotalsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *InstallationStorageTotals
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetInstallationStorageTotalsResponse) GetJSON200() *InstallationStorageTotals {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetInstallationStorageTotalsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetInstallationStorageTotalsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetInstallationStorageTotalsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetInstallationStorageTotalsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetInstallationStorageTotalsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetInstallationStorageTotalsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetInstallationStorageTotalsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetInstallationTotalsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DashboardTotals
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetInstallationTotalsResponse) GetJSON200() *DashboardTotals {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetInstallationTotalsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetInstallationTotalsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetInstallationTotalsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetInstallationTotalsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetInstallationTotalsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetInstallationTotalsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetInstallationTotalsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31034,6 +31801,36 @@ func (c *ClientWithResponses) GetBackupConfigStorageRemovalImpactWithResponse(ct
 	return ParseGetBackupConfigStorageRemovalImpactResponse(rsp)
 }
 
+// GetWorkspaceDashboardWithResponse Get the databases of a workspace with their health and backup totals
+//
+// Needs WORKSPACE_VIEWER. Lists every database of the workspace, ordered by name, with its last health checks and the totals of the backups it keeps, followed by the workspace totals. `backupsCount` includes backups of every status and, for physical databases, both FULL and INCREMENTAL backups. Stored sizes count completed backups and archived WAL once per storage that keeps them. An outsider or a missing workspace gets 404 not_found.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /dashboards/{workspaceId} (the `GetWorkspaceDashboard` operationId).
+func (c *ClientWithResponses) GetWorkspaceDashboardWithResponse(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*GetWorkspaceDashboardResponse, error) {
+	rsp, err := c.GetWorkspaceDashboard(ctx, workspaceId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkspaceDashboardResponse(rsp)
+}
+
+// GetDashboardStoragesWithResponse Get the storages of a workspace with their space and full date
+//
+// Needs WORKSPACE_VIEWER. Contacts the storages that can report their space, or reuses a reading at most a minute old. LOCAL, NAS and SFTP storages report it; S3, AZURE_BLOB and FTP do not. A storage that cannot be read has the status ERROR and does not fail the request. An outsider or a missing workspace gets 404 not_found.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /dashboards/{workspaceId}/storages (the `GetDashboardStorages` operationId).
+func (c *ClientWithResponses) GetDashboardStoragesWithResponse(ctx context.Context, workspaceId WorkspaceId, reqEditors ...RequestEditorFn) (*GetDashboardStoragesResponse, error) {
+	rsp, err := c.GetDashboardStorages(ctx, workspaceId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDashboardStoragesResponse(rsp)
+}
+
 // TestDatabaseSettingsWithBodyWithResponse Test the connection with settings that are not saved
 //
 // For logical PostgreSQL, validation rejects roles subject to row-level security (RLS) on included table data, accounting for effective ownership and RLS bypass privileges. Needs the role `WORKSPACE_MEMBER` or higher in the workspace, because a test connects wherever the request points. With `databaseId`, a secret the request leaves out is taken from that database, which must belong to the same workspace, or the answer is 404 `not_found`; settings of another type than that database's get 400 `invalid_request`. With another resource address than the database's, a secret the settings use must be sent again or the answer is 400 `invalid_request`, as in `updateDatabase`. Nothing connects on a refusal, and nothing is saved.
@@ -31431,6 +32228,34 @@ func (c *ClientWithResponses) UpdateHealthcheckConfigWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseUpdateHealthcheckConfigResponse(rsp)
+}
+
+// GetInstallationStorageTotalsWithResponse Get the free space of the storages of every workspace
+//
+// Contacts every storage that can report its space, or reuses a reading at most a minute old.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /installation-storage-totals (the `GetInstallationStorageTotals` operationId).
+func (c *ClientWithResponses) GetInstallationStorageTotalsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetInstallationStorageTotalsResponse, error) {
+	rsp, err := c.GetInstallationStorageTotals(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetInstallationStorageTotalsResponse(rsp)
+}
+
+// GetInstallationTotalsWithResponse Get the database count and backup totals of every workspace
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /installation-totals (the `GetInstallationTotals` operationId).
+func (c *ClientWithResponses) GetInstallationTotalsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetInstallationTotalsResponse, error) {
+	rsp, err := c.GetInstallationTotals(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetInstallationTotalsResponse(rsp)
 }
 
 // ListInstanceBackupDestinationsWithResponse List the storages root admin can select or exclude as destinations
@@ -34099,6 +34924,128 @@ func ParseGetBackupConfigStorageRemovalImpactResponse(rsp *http.Response) (*GetB
 	return response, nil
 }
 
+// ParseGetWorkspaceDashboardResponse parses an HTTP response from a GetWorkspaceDashboardWithResponse call
+func ParseGetWorkspaceDashboardResponse(rsp *http.Response) (*GetWorkspaceDashboardResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkspaceDashboardResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkspaceDashboard
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetDashboardStoragesResponse parses an HTTP response from a GetDashboardStoragesWithResponse call
+func ParseGetDashboardStoragesResponse(rsp *http.Response) (*GetDashboardStoragesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDashboardStoragesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DashboardStorages
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseTestDatabaseSettingsResponse parses an HTTP response from a TestDatabaseSettingsWithResponse call
 func ParseTestDatabaseSettingsResponse(rsp *http.Response) (*TestDatabaseSettingsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -35167,6 +36114,100 @@ func ParseUpdateHealthcheckConfigResponse(rsp *http.Response) (*UpdateHealthchec
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetInstallationStorageTotalsResponse parses an HTTP response from a GetInstallationStorageTotalsWithResponse call
+func ParseGetInstallationStorageTotalsResponse(rsp *http.Response) (*GetInstallationStorageTotalsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetInstallationStorageTotalsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest InstallationStorageTotals
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetInstallationTotalsResponse parses an HTTP response from a GetInstallationTotalsWithResponse call
+func ParseGetInstallationTotalsResponse(rsp *http.Response) (*GetInstallationTotalsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetInstallationTotalsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DashboardTotals
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Problem

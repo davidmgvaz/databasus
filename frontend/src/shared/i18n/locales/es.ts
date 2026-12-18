@@ -76,6 +76,7 @@ export const es: typeof en = {
     },
     navigation: {
       menu: 'Menú de navegación',
+      dashboard: 'Panel',
       databases: 'Bases de datos',
       storages: 'Almacenamientos',
       notifiers: 'Canales de notificación',
@@ -361,6 +362,60 @@ export const es: typeof en = {
       copied: 'Endpoint de comprobación de disponibilidad copiado al portapapeles',
       description:
         'Use este endpoint para supervisar la disponibilidad de su instancia de Databasus',
+    },
+  },
+  dashboard: {
+    tiles: {
+      databases: 'Bases de datos',
+      backups: 'Copias de seguridad',
+      backupsSize: 'Tamaño total de las copias',
+      backupsSizeHint:
+        'Cuenta las copias correctas y los segmentos WAL, una vez por cada almacenamiento que los guarda.',
+      spaceLeft: 'Espacio libre',
+      spaceLeftHint:
+        'Espacio libre de los almacenamientos que pueden informarlo. Los almacenamientos locales del mismo disco se cuentan una vez. S3, Azure Blob y FTP no informan del espacio.',
+      workspaceOfInstallation: '{{workspaceValue}} / {{installationValue}}',
+      workspaceOfInstallationHint: 'Este espacio de trabajo / todos',
+    },
+    storages: {
+      title: 'Almacenamientos',
+      refresh: 'Actualizar el espacio',
+      empty: 'Este espacio de trabajo todavía no tiene almacenamientos',
+      columns: {
+        storage: 'Almacenamiento',
+        type: 'Tipo',
+        databases: 'Bases de datos',
+        backupsSize: 'Tamaño de las copias',
+        used: 'Usado',
+        free: 'Libre',
+        total: 'Total',
+        usage: 'Ocupación',
+        estimatedFull: 'Lleno estimado',
+      },
+      spaceUnavailable: 'Este tipo de almacenamiento no informa del espacio',
+      spaceError: 'No se pudo leer el espacio',
+      forecast: {
+        notFillingUp: 'No se está llenando',
+        collecting: 'Recopilando datos: {{sampleCount}}/{{requiredSampleCount}} días',
+        collectingHint:
+          'El espacio se registra una vez al día. La estimación aparece tras una semana de registros y usa los últimos 30 días.',
+      },
+    },
+    list: {
+      title: 'Bases de datos',
+      empty: 'Este espacio de trabajo todavía no tiene bases de datos',
+      columns: {
+        database: 'Base de datos',
+        healthcheck: 'Disponibilidad',
+        backups: 'Copias',
+        meanSize: 'Tamaño medio',
+        totalSize: 'Tamaño total',
+        lastBackup: 'Última copia',
+        storage: 'Almacenamiento',
+      },
+      successfulBackups: 'Correctas: {{successfulBackupsCount}}',
+      failedBackups: 'Fallidas: {{failedBackupsCount}}',
+      noBackups: 'Todavía no hay copias',
     },
   },
   databases: {

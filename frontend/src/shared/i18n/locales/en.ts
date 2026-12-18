@@ -76,6 +76,7 @@ export const en = {
     },
     navigation: {
       menu: 'Navigation menu',
+      dashboard: 'Dashboard',
       databases: 'Databases',
       storages: 'Storages',
       notifiers: 'Notifiers',
@@ -349,6 +350,60 @@ export const en = {
       openInNewTab: 'Click to open in new tab',
       copied: 'Health-check endpoint copied to clipboard',
       description: "Use this endpoint to monitor your Databasus system's availability",
+    },
+  },
+  dashboard: {
+    tiles: {
+      databases: 'Databases',
+      backups: 'Backups',
+      backupsSize: 'Total backup size',
+      backupsSizeHint:
+        'Counts successful backups and WAL segments, once for each storage that keeps them.',
+      spaceLeft: 'Space left',
+      spaceLeftHint:
+        'Free space of the storages that can report it. Local storages on the same disk count once. S3, Azure Blob and FTP cannot report space.',
+      workspaceOfInstallation: '{{workspaceValue}} / {{installationValue}}',
+      workspaceOfInstallationHint: 'This workspace / all workspaces',
+    },
+    storages: {
+      title: 'Storages',
+      refresh: 'Refresh space',
+      empty: 'This workspace has no storages yet',
+      columns: {
+        storage: 'Storage',
+        type: 'Type',
+        databases: 'Databases',
+        backupsSize: 'Backups size',
+        used: 'Used',
+        free: 'Free',
+        total: 'Total',
+        usage: 'Usage',
+        estimatedFull: 'Estimated full',
+      },
+      spaceUnavailable: 'Not reported by this storage type',
+      spaceError: 'Could not read space',
+      forecast: {
+        notFillingUp: 'Not filling up',
+        collecting: 'Collecting data: {{sampleCount}}/{{requiredSampleCount}} days',
+        collectingHint:
+          'Space is recorded once a day. The estimate appears after a week of records and uses the last 30 days.',
+      },
+    },
+    list: {
+      title: 'Databases',
+      empty: 'This workspace has no databases yet',
+      columns: {
+        database: 'Database',
+        healthcheck: 'Healthcheck',
+        backups: 'Backups',
+        meanSize: 'Mean size',
+        totalSize: 'Total size',
+        lastBackup: 'Last backup',
+        storage: 'Storage',
+      },
+      successfulBackups: 'Successful: {{successfulBackupsCount}}',
+      failedBackups: 'Failed: {{failedBackupsCount}}',
+      noBackups: 'No backups yet',
     },
   },
   databases: {

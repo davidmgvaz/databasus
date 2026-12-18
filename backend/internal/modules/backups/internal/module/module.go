@@ -18,6 +18,7 @@ import (
 	"databasus-backend/internal/modules/backups/internal/physical/copying"
 	"databasus-backend/internal/modules/backups/internal/restore"
 	"databasus-backend/internal/modules/backups/internal/storagewriteincidents"
+	"databasus-backend/internal/modules/backups/internal/usage"
 	"databasus-backend/internal/modules/databases"
 	"databasus-backend/internal/modules/storages"
 )
@@ -32,6 +33,7 @@ type Deps struct {
 	Restores             *restore.Service
 	UserStreams          *download.UserStreams
 	Runs                 *background.Group
+	Totals               *usage.TotalsService
 	Handler              *backupshttpapi.Handler
 }
 
@@ -45,6 +47,7 @@ type Module struct {
 	restores             *restore.Service
 	userStreams          *download.UserStreams
 	runs                 *background.Group
+	totals               *usage.TotalsService
 	handler              *backupshttpapi.Handler
 }
 
@@ -59,6 +62,7 @@ func New(deps Deps) *Module {
 		restores:             deps.Restores,
 		userStreams:          deps.UserStreams,
 		runs:                 deps.Runs,
+		totals:               deps.Totals,
 		handler:              deps.Handler,
 	}
 }

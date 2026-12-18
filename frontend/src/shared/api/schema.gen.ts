@@ -2350,6 +2350,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboards/{workspaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the workspace */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get the databases of a workspace with their health and backup totals
+         * @description Needs WORKSPACE_VIEWER. Lists every database of the workspace, ordered by name, with its last health checks and the totals of the backups it keeps, followed by the workspace totals. `backupsCount` includes backups of every status and, for physical databases, both FULL and INCREMENTAL backups. Stored sizes count completed backups and archived WAL once per storage that keeps them. An outsider or a missing workspace gets 404 not_found.
+         */
+        get: operations["getWorkspaceDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboards/{workspaceId}/storages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the workspace */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get the storages of a workspace with their space and full date
+         * @description Needs WORKSPACE_VIEWER. Contacts the storages that can report their space, or reuses a reading at most a minute old. LOCAL, NAS and SFTP storages report it; S3, AZURE_BLOB and FTP do not. A storage that cannot be read has the status ERROR and does not fail the request. An outsider or a missing workspace gets 404 not_found.
+         */
+        get: operations["getDashboardStorages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installation-totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the database count and backup totals of every workspace */
+        get: operations["getInstallationTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installation-storage-totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the free space of the storages of every workspace
+         * @description Contacts every storage that can report its space, or reuses a reading at most a minute old.
+         */
+        get: operations["getInstallationStorageTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3377,6 +3460,188 @@ export interface components {
             /** @description The name of the storage */
             name: string;
             settings: components["schemas"]["StorageSettings"];
+        };
+        /** @description Backup totals of a workspace or of the installation */
+        DashboardTotals: {
+            /**
+             * Format: int64
+             * @description The number of databases
+             */
+            databasesCount: number;
+            /**
+             * Format: int64
+             * @description The number of kept backups of every status, without WAL segments
+             */
+            backupsCount: number;
+            /**
+             * Format: double
+             * @description The size of completed backups and archived WAL in megabytes, once per storage that keeps them
+             */
+            totalStoredSizeMb: number;
+        };
+        /** @description The databases of a workspace with their health and backup totals */
+        WorkspaceDashboard: {
+            /** @description The databases of the workspace, ordered by name */
+            databases: components["schemas"]["DashboardDatabase"][];
+            totals: components["schemas"]["DashboardTotals"];
+        };
+        /**
+         * @description The type of a database
+         * @enum {string}
+         */
+        DashboardDatabaseType: "POSTGRES_LOGICAL" | "POSTGRES_PHYSICAL" | "MYSQL" | "MARIADB" | "MONGODB" | "SQLITE" | "FILES";
+        /** @description One database on the dashboard */
+        DashboardDatabase: {
+            /**
+             * Format: uuid
+             * @description The ID of the database
+             */
+            id: string;
+            /** @description The name of the database */
+            name: string;
+            type: components["schemas"]["DashboardDatabaseType"];
+            healthStatus?: components["schemas"]["DatabaseHealthStatus"];
+            /**
+             * Format: date-time
+             * @description The time of the newest successful backup, absent before the first
+             */
+            lastBackupTime?: string;
+            /** @description The error of the last failed backup, absent after a success */
+            lastBackupErrorMessage?: string;
+            /** @description The storages the database backs up to, in the order of its backup config */
+            storages: components["schemas"]["DashboardDatabaseStorage"][];
+            /**
+             * Format: int64
+             * @description The number of kept backups of every status, without WAL segments
+             */
+            backupsCount: number;
+            /**
+             * Format: int64
+             * @description The number of completed backups
+             */
+            completedBackupsCount: number;
+            /**
+             * Format: int64
+             * @description The number of failed backups; canceled ones are not failed
+             */
+            failedBackupsCount: number;
+            /**
+             * Format: double
+             * @description The mean size of a completed backup in megabytes, absent without completed backups
+             */
+            meanBackupSizeMb?: number;
+            /**
+             * Format: double
+             * @description The size of completed backups and archived WAL in megabytes, once per storage that keeps them
+             */
+            totalStoredSizeMb: number;
+            /** @description Up to ten of the last health checks, newest first; empty while health checks are off */
+            recentHealthcheckAttempts: components["schemas"]["DashboardHealthcheckAttempt"][];
+        };
+        /** @description A storage a database backs up to */
+        DashboardDatabaseStorage: {
+            /**
+             * Format: uuid
+             * @description The ID of the storage
+             */
+            id: string;
+            /** @description The name of the storage */
+            name: string;
+            type: components["schemas"]["StorageType"];
+        };
+        /** @description The outcome of one health check */
+        DashboardHealthcheckAttempt: {
+            status: components["schemas"]["DatabaseHealthStatus"];
+            /**
+             * Format: date-time
+             * @description The time of the check
+             */
+            createdAt: string;
+        };
+        /** @description The storages of a workspace with their space */
+        DashboardStorages: {
+            /** @description The storages of the workspace, ordered by name */
+            storages: components["schemas"]["DashboardStorage"][];
+            /**
+             * Format: int64
+             * @description The free space of the storages that report it, counting local storages on one disk once; absent when none reports it
+             */
+            freeSpaceBytes?: number;
+        };
+        /** @description The space of the storages of every workspace */
+        InstallationStorageTotals: {
+            /**
+             * Format: int64
+             * @description The free space of the storages that report it, counting local storages on one disk once; absent when none reports it
+             */
+            freeSpaceBytes?: number;
+        };
+        /** @description One storage on the dashboard */
+        DashboardStorage: {
+            /**
+             * Format: uuid
+             * @description The ID of the storage
+             */
+            id: string;
+            /** @description The name of the storage */
+            name: string;
+            type: components["schemas"]["StorageType"];
+            /**
+             * Format: int64
+             * @description The number of databases that back up to the storage
+             */
+            databasesCount: number;
+            /**
+             * Format: double
+             * @description The size of the completed backups and archived WAL the storage keeps, in megabytes
+             */
+            storedSizeMb: number;
+            spaceStatus: components["schemas"]["StorageSpaceStatus"];
+            space?: components["schemas"]["StorageSpace"];
+            /** @description Why the space could not be read, present only with the status ERROR */
+            spaceErrorMessage?: string;
+            fullForecast: components["schemas"]["StorageFullForecast"];
+        };
+        /**
+         * @description Whether the space is known, cannot be reported by this storage or could not be read
+         * @enum {string}
+         */
+        StorageSpaceStatus: "AVAILABLE" | "UNAVAILABLE" | "ERROR";
+        /** @description The space of the disk or quota behind a storage, present only with the status AVAILABLE */
+        StorageSpace: {
+            /**
+             * Format: int64
+             * @description The whole space
+             */
+            totalBytes: number;
+            /**
+             * Format: int64
+             * @description The used space, including files Databasus did not write
+             */
+            usedBytes: number;
+            /**
+             * Format: int64
+             * @description The space still available to Databasus
+             */
+            freeBytes: number;
+        };
+        /**
+         * @description NOT_APPLICABLE for a storage that does not report its space, COLLECTING until enough days are recorded, then FILLING_UP, or NOT_FILLING_UP when usage is flat, falls or would take over ten years to fill the storage
+         * @enum {string}
+         */
+        StorageFullForecastStatus: "NOT_APPLICABLE" | "COLLECTING" | "FILLING_UP" | "NOT_FILLING_UP";
+        /** @description When the storage fills up if its usage keeps the trend of the last 30 days */
+        StorageFullForecast: {
+            status: components["schemas"]["StorageFullForecastStatus"];
+            /**
+             * Format: date-time
+             * @description The estimated time the storage is full, present only with the status FILLING_UP
+             */
+            estimatedFullAt?: string;
+            /** @description The number of days recorded in the last 30 days */
+            sampleCount: number;
+            /** @description The number of recorded days a forecast needs */
+            requiredSampleCount: number;
         };
         /** @description Backup and committed WAL stored sizes recorded in the catalog for one storage */
         StorageBackupUsage: {
@@ -9746,6 +10011,108 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getWorkspaceDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the workspace */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The dashboard of the workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceDashboard"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDashboardStorages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of the workspace */
+                workspaceId: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The storages of the workspace, ordered by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardStorages"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInstallationTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The totals of the installation, counted like those of a workspace dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardTotals"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInstallationStorageTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The free space of the installation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationStorageTotals"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

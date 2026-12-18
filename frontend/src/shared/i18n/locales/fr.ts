@@ -76,6 +76,7 @@ export const fr: typeof en = {
     },
     navigation: {
       menu: 'Menu de navigation',
+      dashboard: 'Tableau de bord',
       databases: 'Bases de données',
       storages: 'Stockages',
       notifiers: 'Canaux de notification',
@@ -360,6 +361,60 @@ export const fr: typeof en = {
       copied: 'URL de vérification de disponibilité copiée dans le presse-papiers',
       description:
         'Utilisez cette URL pour surveiller la disponibilité de votre instance Databasus',
+    },
+  },
+  dashboard: {
+    tiles: {
+      databases: 'Bases de données',
+      backups: 'Sauvegardes',
+      backupsSize: 'Taille totale des sauvegardes',
+      backupsSizeHint:
+        'Compte les sauvegardes réussies et les segments WAL, une fois pour chaque stockage qui les conserve.',
+      spaceLeft: 'Espace libre',
+      spaceLeftHint:
+        'Espace libre des stockages capables de le communiquer. Les stockages locaux situés sur le même disque comptent une fois. S3, Azure Blob et FTP ne communiquent pas leur espace.',
+      workspaceOfInstallation: '{{workspaceValue}} / {{installationValue}}',
+      workspaceOfInstallationHint: 'Cet espace de travail / tous',
+    },
+    storages: {
+      title: 'Stockages',
+      refresh: "Actualiser l'espace",
+      empty: "Cet espace de travail n'a pas encore de stockage",
+      columns: {
+        storage: 'Stockage',
+        type: 'Type',
+        databases: 'Bases de données',
+        backupsSize: 'Taille des sauvegardes',
+        used: 'Utilisé',
+        free: 'Libre',
+        total: 'Total',
+        usage: 'Occupation',
+        estimatedFull: 'Plein estimé',
+      },
+      spaceUnavailable: "Ce type de stockage ne communique pas l'espace",
+      spaceError: "Impossible de lire l'espace",
+      forecast: {
+        notFillingUp: 'Ne se remplit pas',
+        collecting: 'Collecte des données : {{sampleCount}}/{{requiredSampleCount}} jours',
+        collectingHint:
+          "L'espace est relevé une fois par jour. L'estimation apparaît après une semaine de relevés et porte sur les 30 derniers jours.",
+      },
+    },
+    list: {
+      title: 'Bases de données',
+      empty: "Cet espace de travail n'a pas encore de base de données",
+      columns: {
+        database: 'Base de données',
+        healthcheck: 'Disponibilité',
+        backups: 'Sauvegardes',
+        meanSize: 'Taille moyenne',
+        totalSize: 'Taille totale',
+        lastBackup: 'Dernière sauvegarde',
+        storage: 'Stockage',
+      },
+      successfulBackups: 'Réussies : {{successfulBackupsCount}}',
+      failedBackups: 'Échouées : {{failedBackupsCount}}',
+      noBackups: 'Aucune sauvegarde pour le moment',
     },
   },
   databases: {

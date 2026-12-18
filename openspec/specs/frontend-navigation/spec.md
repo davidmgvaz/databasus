@@ -12,6 +12,7 @@ The application SHALL provide the following addresses. Once navigation has resol
 
 | Destination | Address |
 | --- | --- |
+| Workspace dashboard | `/workspaces/:workspaceId/dashboard` |
 | Workspace databases | `/workspaces/:workspaceId/databases` |
 | Database tab | `/workspaces/:workspaceId/databases/:databaseId/:tab` |
 | Workspace storages | `/workspaces/:workspaceId/storages` |
@@ -21,7 +22,7 @@ The application SHALL provide the following addresses. Once navigation has resol
 | Instance users | `/users` |
 | Instance settings | `/databasus-settings` |
 
-Database tabs SHALL be `backups`, `config`, `verifications` and `monitoring`, subject to the selected database's offered tabs. A database address without a tab SHALL resolve to its Backups address. Opening `/` SHALL resolve to the accessible remembered workspace or the first accessible workspace, and then its databases screen. A wholly unknown address SHALL resolve through `/`.
+Database tabs SHALL be `backups`, `config`, `verifications` and `monitoring`, subject to the selected database's offered tabs. A database address without a tab SHALL resolve to its Backups address. Opening `/` SHALL resolve to the accessible remembered workspace or the first accessible workspace, and then its dashboard. A wholly unknown address SHALL resolve through `/`.
 
 The databases address without a database selection SHALL show the list on mobile. On desktop it SHALL select the available remembered database or the first available database, replacing the address with that database's Backups address. With no databases, it SHALL keep the workspace databases address and show the existing empty-list experience. Explicit database addresses SHALL open details directly on every viewport.
 

@@ -19,6 +19,9 @@ import { buildProblem, mockApi, setUpMockApi } from '@/shared/lib/test/mockApi';
 import { createPendingApiResponse } from '@/shared/lib/test/pendingApiResponse';
 import { releaseAndSettle } from '@/shared/lib/test/releaseAndSettle';
 
+// These scenarios start at `/` and test other sections than the dashboard it opens.
+vi.mock('@/shared/navigation/LANDING_SECTION', () => ({ LANDING_SECTION: 'databases' }));
+
 const server = setUpMockApi();
 const workspace: Workspace = {
   id: 'team-id',

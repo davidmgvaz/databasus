@@ -12,6 +12,7 @@ import (
 	"databasus-backend/internal/lib/background"
 	"databasus-backend/internal/modules/storages/internal/files"
 	storageshttpapi "databasus-backend/internal/modules/storages/internal/httpapi"
+	"databasus-backend/internal/modules/storages/internal/space"
 	"databasus-backend/internal/modules/storages/internal/storage"
 	"databasus-backend/internal/modules/users"
 	"databasus-backend/internal/modules/workspaces"
@@ -22,6 +23,7 @@ type Deps struct {
 	Transfers   *storage.TransferService
 	Files       *files.Store
 	DeletionJob *files.DeletionJob
+	Spaces      *space.Service
 	Handler     *storageshttpapi.Handler
 }
 
@@ -30,6 +32,7 @@ type Module struct {
 	transfers   *storage.TransferService
 	files       *files.Store
 	deletionJob *files.DeletionJob
+	spaces      *space.Service
 	handler     *storageshttpapi.Handler
 }
 
@@ -39,6 +42,7 @@ func New(deps Deps) *Module {
 		transfers:   deps.Transfers,
 		files:       deps.Files,
 		deletionJob: deps.DeletionJob,
+		spaces:      deps.Spaces,
 		handler:     deps.Handler,
 	}
 }
@@ -120,7 +124,7 @@ func (m *Module) SubscribeToStorageDeleting(handler storage.DeletingHandler) {
 }
 
 func (m *Module) GetJobs() []background.Job {
-	return []background.Job{m.deletionJob.GetJob()}
+	return []background.Job{m.deletionJob.GetJob(), m.spaces.GetSamplingJob()}
 }
 
 func (m *Module) RequestScopedFileDeletions(ctx context.Context, request files.FileDeletionRequest) error {

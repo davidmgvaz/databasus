@@ -92,6 +92,10 @@ func (m *Module) ListAllDatabases(ctx context.Context) ([]userdatabase.Database,
 	return m.databases.ListAllDatabases(ctx)
 }
 
+func (m *Module) ListWorkspaceDatabases(ctx context.Context, workspaceID uuid.UUID) ([]userdatabase.Database, error) {
+	return m.databases.ListWorkspaceDatabases(ctx, workspaceID)
+}
+
 func (m *Module) GetTelemetry(ctx context.Context) ([]userdatabase.TelemetryEntry, error) {
 	return m.databases.GetTelemetry(ctx)
 }

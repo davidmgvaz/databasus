@@ -130,6 +130,8 @@ type Module interface {
 		databaseIDs []uuid.UUID,
 	) (map[uuid.UUID]PostgresqlPhysicalVerificationSettings, error)
 	ListAllDatabases(ctx context.Context) ([]Database, error)
+	// ListWorkspaceDatabases checks no access and orders by name and ID.
+	ListWorkspaceDatabases(ctx context.Context, workspaceID uuid.UUID) ([]Database, error)
 	GetTelemetry(ctx context.Context) ([]TelemetryEntry, error)
 
 	// The getters hand out the decrypted settings of one database of a known type. A database of

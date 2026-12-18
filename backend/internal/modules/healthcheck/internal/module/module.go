@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
 	"databasus-backend/internal/lib/apierror"
 	"databasus-backend/internal/lib/background"
@@ -58,6 +59,14 @@ func (m *Module) OnDatabaseCreated(ctx context.Context, event databases.Database
 
 func (m *Module) OnDatabaseCopied(ctx context.Context, event databases.DatabaseCopied) error {
 	return m.configs.OnDatabaseCopied(ctx, event)
+}
+
+func (m *Module) GetRecentAttempts(
+	ctx context.Context,
+	databaseIDs []uuid.UUID,
+	limitPerDatabase int,
+) (map[uuid.UUID][]attempts.Attempt, error) {
+	return m.attempts.GetRecentAttempts(ctx, databaseIDs, limitPerDatabase)
 }
 
 func (m *Module) OnDatabaseDeleting(ctx context.Context, event databases.DatabaseDeleting) error {

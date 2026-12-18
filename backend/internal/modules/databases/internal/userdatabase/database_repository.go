@@ -134,6 +134,10 @@ func (r *databaseRepository) listAll(ctx context.Context) ([]Database, error) {
 	return r.listWhere(ctx, "TRUE")
 }
 
+func (r *databaseRepository) listByWorkspace(ctx context.Context, workspaceID uuid.UUID) ([]Database, error) {
+	return r.listWhere(ctx, "workspace_id = ?", workspaceID)
+}
+
 func (r *databaseRepository) listWhere(ctx context.Context, condition string, values ...any) ([]Database, error) {
 	var rows []databaseRow
 

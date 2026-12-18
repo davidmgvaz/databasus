@@ -28,6 +28,8 @@ tags:
     description: Backup verifications, their agents and automatic verification settings
   - name: healthcheck
     description: Scheduled database availability checks, settings and attempt history
+  - name: dashboard
+    description: Overviews of the databases and storages of a workspace and of the installation
   - name: instancebackups
     description: >-
       Databasus backups of the internal database, their destinations and alerts, master-key export
@@ -4669,6 +4671,104 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /dashboards/{workspaceId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    get:
+      operationId: getWorkspaceDashboard
+      tags: [dashboard]
+      summary: Get the databases of a workspace with their health and backup totals
+      description: >-
+        Needs WORKSPACE_VIEWER. Lists every database of the workspace, ordered by name, with its last
+        health checks and the totals of the backups it keeps, followed by the workspace totals.
+        `backupsCount` includes backups of every status and, for physical databases, both FULL and
+        INCREMENTAL backups. Stored sizes count completed backups and archived WAL once per storage
+        that keeps them. An outsider or a missing workspace gets 404 not_found.
+      responses:
+        "200":
+          description: The dashboard of the workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceDashboard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /dashboards/{workspaceId}/storages:
+    parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+    get:
+      operationId: getDashboardStorages
+      tags: [dashboard]
+      summary: Get the storages of a workspace with their space and full date
+      description: >-
+        Needs WORKSPACE_VIEWER. Contacts the storages that can report their space, or reuses a reading
+        at most a minute old. LOCAL, NAS and SFTP storages report it; S3, AZURE_BLOB and FTP do not. A
+        storage that cannot be read has the status ERROR and does not fail the request. An outsider or
+        a missing workspace gets 404 not_found.
+      responses:
+        "200":
+          description: The storages of the workspace, ordered by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStorages"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /installation-totals:
+    get:
+      operationId: getInstallationTotals
+      tags: [dashboard]
+      summary: Get the database count and backup totals of every workspace
+      x-access: admin
+      responses:
+        "200":
+          description: The totals of the installation, counted like those of a workspace dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardTotals"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /installation-storage-totals:
+    get:
+      operationId: getInstallationStorageTotals
+      tags: [dashboard]
+      summary: Get the free space of the storages of every workspace
+      description: Contacts every storage that can report its space, or reuses a reading at most a minute old.
+      x-access: admin
+      responses:
+        "200":
+          description: The free space of the installation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstallationStorageTotals"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     UserId:
@@ -6340,6 +6440,228 @@ components:
           description: The name of the storage
         settings:
           $ref: "#/components/schemas/StorageSettings"
+    DashboardTotals:
+      type: object
+      description: Backup totals of a workspace or of the installation
+      required: [databasesCount, backupsCount, totalStoredSizeMb]
+      properties:
+        databasesCount:
+          type: integer
+          format: int64
+          description: The number of databases
+        backupsCount:
+          type: integer
+          format: int64
+          description: The number of kept backups of every status, without WAL segments
+        totalStoredSizeMb:
+          type: number
+          format: double
+          description: The size of completed backups and archived WAL in megabytes, once per storage that keeps them
+    WorkspaceDashboard:
+      type: object
+      description: The databases of a workspace with their health and backup totals
+      required: [databases, totals]
+      properties:
+        databases:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardDatabase"
+          description: The databases of the workspace, ordered by name
+        totals:
+          $ref: "#/components/schemas/DashboardTotals"
+    DashboardDatabaseType:
+      type: string
+      description: The type of a database
+      enum: [POSTGRES_LOGICAL, POSTGRES_PHYSICAL, MYSQL, MARIADB, MONGODB, SQLITE, FILES]
+    DashboardDatabase:
+      type: object
+      description: One database on the dashboard
+      required:
+        - id
+        - name
+        - type
+        - storages
+        - backupsCount
+        - completedBackupsCount
+        - failedBackupsCount
+        - totalStoredSizeMb
+        - recentHealthcheckAttempts
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The ID of the database
+        name:
+          type: string
+          description: The name of the database
+        type:
+          $ref: "#/components/schemas/DashboardDatabaseType"
+        healthStatus:
+          $ref: "#/components/schemas/DatabaseHealthStatus"
+        lastBackupTime:
+          type: string
+          format: date-time
+          description: The time of the newest successful backup, absent before the first
+        lastBackupErrorMessage:
+          type: string
+          description: The error of the last failed backup, absent after a success
+        storages:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardDatabaseStorage"
+          description: The storages the database backs up to, in the order of its backup config
+        backupsCount:
+          type: integer
+          format: int64
+          description: The number of kept backups of every status, without WAL segments
+        completedBackupsCount:
+          type: integer
+          format: int64
+          description: The number of completed backups
+        failedBackupsCount:
+          type: integer
+          format: int64
+          description: The number of failed backups; canceled ones are not failed
+        meanBackupSizeMb:
+          type: number
+          format: double
+          description: The mean size of a completed backup in megabytes, absent without completed backups
+        totalStoredSizeMb:
+          type: number
+          format: double
+          description: The size of completed backups and archived WAL in megabytes, once per storage that keeps them
+        recentHealthcheckAttempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardHealthcheckAttempt"
+          description: Up to ten of the last health checks, newest first; empty while health checks are off
+    DashboardDatabaseStorage:
+      type: object
+      description: A storage a database backs up to
+      required: [id, name, type]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The ID of the storage
+        name:
+          type: string
+          description: The name of the storage
+        type:
+          $ref: "#/components/schemas/StorageType"
+    DashboardHealthcheckAttempt:
+      type: object
+      description: The outcome of one health check
+      required: [status, createdAt]
+      properties:
+        status:
+          $ref: "#/components/schemas/DatabaseHealthStatus"
+        createdAt:
+          type: string
+          format: date-time
+          description: The time of the check
+    DashboardStorages:
+      type: object
+      description: The storages of a workspace with their space
+      required: [storages]
+      properties:
+        storages:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardStorage"
+          description: The storages of the workspace, ordered by name
+        freeSpaceBytes:
+          type: integer
+          format: int64
+          description: >-
+            The free space of the storages that report it, counting local storages on one disk once;
+            absent when none reports it
+    InstallationStorageTotals:
+      type: object
+      description: The space of the storages of every workspace
+      properties:
+        freeSpaceBytes:
+          type: integer
+          format: int64
+          description: >-
+            The free space of the storages that report it, counting local storages on one disk once;
+            absent when none reports it
+    DashboardStorage:
+      type: object
+      description: One storage on the dashboard
+      required: [id, name, type, databasesCount, storedSizeMb, spaceStatus, fullForecast]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The ID of the storage
+        name:
+          type: string
+          description: The name of the storage
+        type:
+          $ref: "#/components/schemas/StorageType"
+        databasesCount:
+          type: integer
+          format: int64
+          description: The number of databases that back up to the storage
+        storedSizeMb:
+          type: number
+          format: double
+          description: The size of the completed backups and archived WAL the storage keeps, in megabytes
+        spaceStatus:
+          $ref: "#/components/schemas/StorageSpaceStatus"
+        space:
+          $ref: "#/components/schemas/StorageSpace"
+        spaceErrorMessage:
+          type: string
+          description: Why the space could not be read, present only with the status ERROR
+        fullForecast:
+          $ref: "#/components/schemas/StorageFullForecast"
+    StorageSpaceStatus:
+      type: string
+      description: Whether the space is known, cannot be reported by this storage or could not be read
+      enum: [AVAILABLE, UNAVAILABLE, ERROR]
+    StorageSpace:
+      type: object
+      description: The space of the disk or quota behind a storage, present only with the status AVAILABLE
+      required: [totalBytes, usedBytes, freeBytes]
+      properties:
+        totalBytes:
+          type: integer
+          format: int64
+          description: The whole space
+        usedBytes:
+          type: integer
+          format: int64
+          description: The used space, including files Databasus did not write
+        freeBytes:
+          type: integer
+          format: int64
+          description: The space still available to Databasus
+    StorageFullForecastStatus:
+      type: string
+      description: >-
+        NOT_APPLICABLE for a storage that does not report its space, COLLECTING until enough days are
+        recorded, then FILLING_UP, or NOT_FILLING_UP when usage is flat, falls or would take over ten
+        years to fill the storage
+      enum: [NOT_APPLICABLE, COLLECTING, FILLING_UP, NOT_FILLING_UP]
+    StorageFullForecast:
+      type: object
+      description: When the storage fills up if its usage keeps the trend of the last 30 days
+      required: [status, sampleCount, requiredSampleCount]
+      properties:
+        status:
+          $ref: "#/components/schemas/StorageFullForecastStatus"
+        estimatedFullAt:
+          type: string
+          format: date-time
+          description: The estimated time the storage is full, present only with the status FILLING_UP
+        sampleCount:
+          type: integer
+          description: The number of days recorded in the last 30 days
+        requiredSampleCount:
+          type: integer
+          description: The number of recorded days a forecast needs
     StorageBackupUsage:
       type: object
       description: Backup and committed WAL stored sizes recorded in the catalog for one storage

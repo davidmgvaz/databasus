@@ -19,6 +19,7 @@ func getModuleNames() []string {
 		"backups",
 		"verification",
 		"healthcheck",
+		"dashboard",
 		"telemetry",
 	}
 }

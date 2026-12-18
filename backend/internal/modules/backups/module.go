@@ -59,6 +59,9 @@ type (
 	LogicalBackupCompletedHandler = logical.BackupCompletedHandler
 	LogicalBackupsDeleting        = logical.BackupsDeleting
 	LogicalBackupsDeletingHandler = logical.BackupsDeletingHandler
+
+	// BackupTotals sum the logical and physical backups of a database or of the whole instance.
+	BackupTotals = usage.BackupTotals
 )
 
 const (
@@ -141,6 +144,13 @@ type Module interface {
 	// The handlers of PhysicalBackupCompleted run in the transaction that publishes the backup; an
 	// error rolls the publication back, and the backup fails instead of completing.
 	SubscribeToPhysicalBackupCompleted(handler PhysicalBackupCompletedHandler)
+
+	// The totals serve the dashboard and check no access. They leave out the databases without backups
+	// and the storages without stored backups.
+	GetDatabaseBackupTotals(ctx context.Context, databaseIDs []uuid.UUID) (map[uuid.UUID]BackupTotals, error)
+	GetInstallationBackupTotals(ctx context.Context) (BackupTotals, error)
+	// GetStorageBackupSizes sums, in megabytes, the copies each storage keeps.
+	GetStorageBackupSizes(ctx context.Context, storageIDs []uuid.UUID) (map[uuid.UUID]float64, error)
 }
 
 type Deps struct {
@@ -352,6 +362,7 @@ func New(deps Deps) Module {
 		Restores:             restoreService,
 		UserStreams:          userStreams,
 		Runs:                 runs,
+		Totals:               usage.NewTotalsService(usage.NewRepositories(deps.DB)),
 		Handler: backupshttpapi.NewHandler(backupshttpapi.Deps{
 			Usage:           usageService,
 			ConfigSaves:     configSaveService,

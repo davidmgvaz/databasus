@@ -267,6 +267,11 @@ func (s *Service) GetAllStorages(ctx context.Context) ([]Storage, error) {
 	return s.repository.listAll(ctx)
 }
 
+// GetWorkspaceStorages returns every storage of the workspace, ordered by name and ID.
+func (s *Service) GetWorkspaceStorages(ctx context.Context, workspaceID uuid.UUID) ([]Storage, error) {
+	return s.repository.listByWorkspace(ctx, workspaceID)
+}
+
 // GetStorageBlockingTransfer holds a share lock on the storage's row until the transaction in ctx
 // ends, so a transfer of the storage waits for that transaction.
 func (s *Service) GetStorageBlockingTransfer(ctx context.Context, storageID uuid.UUID) (Storage, bool, error) {

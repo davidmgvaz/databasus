@@ -1,4 +1,7 @@
+import { LANDING_SECTION } from '@/shared/navigation/LANDING_SECTION';
+
 export type ApplicationSection =
+  | 'dashboard'
   | 'databases'
   | 'storages'
   | 'notifiers'
@@ -15,13 +18,13 @@ export interface ApplicationAddress {
 }
 
 export const parseApplicationPath = (path: string): ApplicationAddress | undefined => {
-  if (path === '/') return { section: 'databases' };
+  if (path === '/') return { section: LANDING_SECTION };
 
   if (path === '/profile' || path === '/users' || path === '/databasus-settings')
     return { section: path.slice(1) as ApplicationSection };
 
   const match =
-    /^\/workspaces\/([a-zA-Z0-9_-]+)\/(databases|storages|notifiers|settings)(?:\/([a-zA-Z0-9_-]+)(?:\/([a-zA-Z0-9_-]+))?)?$/.exec(
+    /^\/workspaces\/([a-zA-Z0-9_-]+)\/(dashboard|databases|storages|notifiers|settings)(?:\/([a-zA-Z0-9_-]+)(?:\/([a-zA-Z0-9_-]+))?)?$/.exec(
       path,
     );
   if (!match || (match[3] && match[2] !== 'databases')) return undefined;

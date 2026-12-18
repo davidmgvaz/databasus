@@ -110,12 +110,13 @@ The [architecture linter](../backend/tools/archlint) checks these contract bound
 | `users`        | accounts, sign-in (password, GitHub and Google OAuth, emailed codes, authenticator apps and recovery codes), password reset, instance settings, global roles, the request's `Actor`, the instance admin area, the root admin designation and its purpose-bound identity proofs |
 | `workspaces`   | workspaces, members, workspace roles, invitations, ownership transfer, `Authorize`, every audit log view: the global one, a user's and a workspace's                             |
 | `notifiers`    | notifiers and sending a notification                                                                                                                                             |
-| `storages`     | storages, the file lifecycle (write receipts, pending deletions and the deletion worker)                                                                                         |
+| `storages`     | storages, the file lifecycle (write receipts, pending deletions and the deletion worker), space readings and their daily samples                                                 |
 | `databases`    | connections to user databases, the notifiers attached to a database, connection tests, file scans, read-only and replication users, the last backup time and health status shown in the list |
 | `backups`      | backup configs, logical backups, physical backups and WAL, restores, downloads and restore streams, retention                                                                    |
 | `instancebackups` | Databasus backups of the internal database: destinations, runs, copies, retention, Databasus backup health and incident mail, master-key export, Databasus recovery and root admin onboarding steps |
 | `verification` | verification agents, verification configs and verifications                                                                                                                      |
 | `healthcheck`  | scheduled availability checks of user databases                                                                                                                                  |
+| `dashboard`    | no tables: one view of the databases, backups, health checks and storage space of a workspace and of the instance                                                                |
 | `telemetry`    | anonymous usage statistics                                                                                                                                                       |
 
 The dependency graph between modules has no cycles. A module imports only modules lower in this order, listed from lowest to highest:
@@ -126,7 +127,7 @@ The dependency graph between modules has no cycles. A module imports only module
 4. `databases`
 5. `backups` and `instancebackups`
 6. `verification` and `healthcheck`
-7. `telemetry`
+7. `dashboard` and `telemetry`
 
 ### How modules talk
 

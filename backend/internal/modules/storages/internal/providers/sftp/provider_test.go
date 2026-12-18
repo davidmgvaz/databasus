@@ -40,6 +40,20 @@ func TestDeleteFile(t *testing.T) {
 	})
 }
 
+func TestGetSpace(t *testing.T) {
+	t.Run("reads the space of the disk behind the upload folder", func(t *testing.T) {
+		testedServer := startSftpServer(t)
+
+		serverSpace, err := testedServer.provider.GetSpace(t.Context(), providers.Location{
+			StorageID: testedServer.storageID, Settings: testedServer.settings,
+		})
+
+		require.NoError(t, err)
+		assert.Positive(t, serverSpace.TotalBytes)
+		assert.LessOrEqual(t, serverSpace.UsedBytes+serverSpace.FreeBytes, serverSpace.TotalBytes)
+	})
+}
+
 func startSftpServer(t *testing.T) *sftpServer {
 	t.Helper()
 

@@ -31,6 +31,15 @@ func (s *Service) ListAllDatabases(ctx context.Context) ([]Database, error) {
 	return s.loadNotifierIDs(ctx, allDatabases)
 }
 
+func (s *Service) ListWorkspaceDatabases(ctx context.Context, workspaceID uuid.UUID) ([]Database, error) {
+	workspaceDatabases, err := s.repository.listByWorkspace(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.loadNotifierIDs(ctx, workspaceDatabases)
+}
+
 // GetTelemetry skips a database without its settings row, which the statistics cannot describe.
 func (s *Service) GetTelemetry(ctx context.Context) ([]TelemetryEntry, error) {
 	allDatabases, err := s.repository.listAll(ctx)

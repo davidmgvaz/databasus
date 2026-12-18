@@ -76,6 +76,7 @@ export const ru: typeof en = {
     },
     navigation: {
       menu: 'Меню навигации',
+      dashboard: 'Обзор',
       databases: 'Базы данных',
       storages: 'Хранилища',
       notifiers: 'Каналы уведомлений',
@@ -352,6 +353,60 @@ export const ru: typeof en = {
       openInNewTab: 'Открыть в новой вкладке',
       copied: 'Адрес проверки доступности скопирован',
       description: 'По этому адресу можно отслеживать, доступна ли ваша система Databasus',
+    },
+  },
+  dashboard: {
+    tiles: {
+      databases: 'Базы данных',
+      backups: 'Бекапы',
+      backupsSize: 'Размер бекапов',
+      backupsSizeHint:
+        'Учитываются успешные бекапы и WAL-сегменты, по одному разу для каждого хранилища, где они лежат.',
+      spaceLeft: 'Свободно',
+      spaceLeftHint:
+        'Свободное место в хранилищах, которые умеют его сообщать. Локальные хранилища на одном диске учитываются один раз. S3, Azure Blob и FTP свободное место не сообщают.',
+      workspaceOfInstallation: '{{workspaceValue}} / {{installationValue}}',
+      workspaceOfInstallationHint: 'Это рабочее пространство / все',
+    },
+    storages: {
+      title: 'Хранилища',
+      refresh: 'Обновить данные о месте',
+      empty: 'В этом рабочем пространстве пока нет хранилищ',
+      columns: {
+        storage: 'Хранилище',
+        type: 'Тип',
+        databases: 'Базы данных',
+        backupsSize: 'Размер бекапов',
+        used: 'Занято',
+        free: 'Свободно',
+        total: 'Всего',
+        usage: 'Заполнено',
+        estimatedFull: 'Заполнится',
+      },
+      spaceUnavailable: 'Этот тип хранилища не сообщает место',
+      spaceError: 'Не удалось узнать место',
+      forecast: {
+        notFillingUp: 'Не заполняется',
+        collecting: 'Сбор данных: {{sampleCount}}/{{requiredSampleCount}} дн.',
+        collectingHint:
+          'Место записывается раз в день. Прогноз появится через неделю записей и строится по последним 30 дням.',
+      },
+    },
+    list: {
+      title: 'Базы данных',
+      empty: 'В этом рабочем пространстве пока нет баз данных',
+      columns: {
+        database: 'База данных',
+        healthcheck: 'Проверки доступности',
+        backups: 'Бекапы',
+        meanSize: 'Средний размер',
+        totalSize: 'Общий размер',
+        lastBackup: 'Последний бекап',
+        storage: 'Хранилище',
+      },
+      successfulBackups: 'Успешных: {{successfulBackupsCount}}',
+      failedBackups: 'С ошибкой: {{failedBackupsCount}}',
+      noBackups: 'Бекапов пока нет',
     },
   },
   databases: {

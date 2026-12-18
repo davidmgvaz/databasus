@@ -17,6 +17,9 @@ import { finishApiResponse } from '@/shared/lib/test/finishApiResponse';
 import { finishCancelledApiResponse } from '@/shared/lib/test/finishCancelledApiResponse';
 import { buildProblem, mockApi, setUpMockApi } from '@/shared/lib/test/mockApi';
 
+// These scenarios start at `/` and test other sections than the dashboard it opens.
+vi.mock('@/shared/navigation/LANDING_SECTION', () => ({ LANDING_SECTION: 'databases' }));
+
 const server = setUpMockApi();
 const account = {
   id: 'owner-id',

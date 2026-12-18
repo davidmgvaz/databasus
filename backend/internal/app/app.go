@@ -22,6 +22,7 @@ import (
 	"databasus-backend/internal/lib/ratelimit"
 	"databasus-backend/internal/lib/shutdown"
 	"databasus-backend/internal/modules/backups"
+	"databasus-backend/internal/modules/dashboard"
 	"databasus-backend/internal/modules/databases"
 	"databasus-backend/internal/modules/healthcheck"
 	"databasus-backend/internal/modules/instancebackups"
@@ -43,6 +44,7 @@ type App struct {
 	backupsModule      backups.Module
 	verificationModule verification.Module
 	healthcheckModule  healthcheck.Module
+	dashboardModule    dashboard.Module
 	instanceBackups    instancebackups.Module
 	environment        *Environment
 	db                 *gorm.DB
@@ -219,6 +221,7 @@ func New(ctx context.Context, environment *Environment) (*App, error) {
 			ReservedFolders: []string{environment.Config.WalQueueFolder},
 		},
 		FileTimings: environment.StorageFileTimings,
+		Cache:       cacheStore,
 	})
 
 	databasesModule := databases.New(databases.Deps{
@@ -295,6 +298,15 @@ func New(ctx context.Context, environment *Environment) (*App, error) {
 		Notifiers:  notifiersModule,
 	})
 
+	dashboardModule := dashboard.New(dashboard.Deps{
+		Clock:       environment.Clock,
+		Workspaces:  workspacesModule,
+		Storages:    storagesModule,
+		Databases:   databasesModule,
+		Backups:     backupsModule,
+		Healthcheck: healthcheckModule,
+	})
+
 	instanceBackupsModule, err := instancebackups.New(instancebackups.Deps{
 		DB:                      db,
 		Transactor:              transactor,
@@ -367,6 +379,7 @@ func New(ctx context.Context, environment *Environment) (*App, error) {
 		backupsModule:      backupsModule,
 		verificationModule: verificationModule,
 		healthcheckModule:  healthcheckModule,
+		dashboardModule:    dashboardModule,
 		instanceBackups:    instanceBackupsModule,
 		environment:        environment,
 		db:                 db,

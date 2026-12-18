@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	"databasus-backend/internal/lib/apierror"
@@ -22,12 +23,20 @@ import (
 	"databasus-backend/internal/modules/workspaces"
 )
 
+// Attempt is one recorded availability check.
+type Attempt = attempts.Attempt
+
 type Module interface {
 	RegisterRoutes(gin.IRouter, *apierror.Hooks)
 	GetJobs() []background.Job
 	OnDatabaseCreated(context.Context, databases.DatabaseCreated) error
 	OnDatabaseCopied(context.Context, databases.DatabaseCopied) error
 	OnDatabaseDeleting(context.Context, databases.DatabaseDeleting) error
+	// GetRecentAttempts serves the dashboard and checks no access. It answers the newest attempts of each
+	// database, newest first, and leaves out the databases whose healthcheck is off.
+	GetRecentAttempts(
+		ctx context.Context, databaseIDs []uuid.UUID, limitPerDatabase int,
+	) (map[uuid.UUID][]Attempt, error)
 }
 type Deps struct {
 	DB         *gorm.DB

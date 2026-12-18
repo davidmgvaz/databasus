@@ -16,6 +16,7 @@ import { StarButtonComponent } from '@/shared/ui/StarButtonComponent';
 import { getDiskUsageValues } from '@/widgets/app-shell/ui/getDiskUsageValues';
 
 export type MainTab =
+  | 'dashboard'
   | 'notifiers'
   | 'storages'
   | 'databases'

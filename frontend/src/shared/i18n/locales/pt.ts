@@ -76,6 +76,7 @@ export const pt: typeof en = {
     },
     navigation: {
       menu: 'Menu de navegação',
+      dashboard: 'Painel',
       databases: 'Bancos de dados',
       storages: 'Armazenamentos',
       notifiers: 'Canais de notificação',
@@ -356,6 +357,60 @@ export const pt: typeof en = {
       openInNewTab: 'Abrir em uma nova aba',
       copied: 'Endpoint de verificação de disponibilidade copiado',
       description: 'Use este endpoint para monitorar a disponibilidade do seu Databasus',
+    },
+  },
+  dashboard: {
+    tiles: {
+      databases: 'Bancos de dados',
+      backups: 'Backups',
+      backupsSize: 'Tamanho total dos backups',
+      backupsSizeHint:
+        'Conta os backups bem-sucedidos e os segmentos WAL, uma vez para cada armazenamento que os guarda.',
+      spaceLeft: 'Espaço livre',
+      spaceLeftHint:
+        'Espaço livre dos armazenamentos que conseguem informá-lo. Os armazenamentos locais no mesmo disco contam uma vez. S3, Azure Blob e FTP não informam o espaço.',
+      workspaceOfInstallation: '{{workspaceValue}} / {{installationValue}}',
+      workspaceOfInstallationHint: 'Este espaço de trabalho / todos',
+    },
+    storages: {
+      title: 'Armazenamentos',
+      refresh: 'Atualizar o espaço',
+      empty: 'Este espaço de trabalho ainda não tem armazenamentos',
+      columns: {
+        storage: 'Armazenamento',
+        type: 'Tipo',
+        databases: 'Bancos de dados',
+        backupsSize: 'Tamanho dos backups',
+        used: 'Usado',
+        free: 'Livre',
+        total: 'Total',
+        usage: 'Ocupação',
+        estimatedFull: 'Cheio em',
+      },
+      spaceUnavailable: 'Este tipo de armazenamento não informa o espaço',
+      spaceError: 'Não foi possível ler o espaço',
+      forecast: {
+        notFillingUp: 'Não está enchendo',
+        collecting: 'Coletando dados: {{sampleCount}}/{{requiredSampleCount}} dias',
+        collectingHint:
+          'O espaço é registrado uma vez por dia. A estimativa aparece após uma semana de registros e usa os últimos 30 dias.',
+      },
+    },
+    list: {
+      title: 'Bancos de dados',
+      empty: 'Este espaço de trabalho ainda não tem bancos de dados',
+      columns: {
+        database: 'Banco de dados',
+        healthcheck: 'Disponibilidade',
+        backups: 'Backups',
+        meanSize: 'Tamanho médio',
+        totalSize: 'Tamanho total',
+        lastBackup: 'Último backup',
+        storage: 'Armazenamento',
+      },
+      successfulBackups: 'Bem-sucedidos: {{successfulBackupsCount}}',
+      failedBackups: 'Com falha: {{failedBackupsCount}}',
+      noBackups: 'Ainda não há backups',
     },
   },
   databases: {
