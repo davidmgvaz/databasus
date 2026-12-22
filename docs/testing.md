@@ -15,7 +15,33 @@ This document describes the kinds of tests, what they share and how runs are org
 - Independent suites of one run start together. Runs aim to saturate the machine, as [Resource usage and parallelism](#resource-usage-and-parallelism) describes.
 - A test that passes alone but fails beside other suites has a defect in the test. Such a test waits for the condition it depends on or gets a time limit that matches the operation. It is not moved out of the concurrent run or retried.
 - A test never takes a shared resource under a fixed name.
-- Every check runs locally. CI repeats every suite on a clean machine, except the review hook tests and the interruption test of the browser end-to-end suite. `mise run test` includes both locally.
+- Every check runs locally. [Checking work](#checking-work) lists which suites CI repeats.
+
+## Which tests to keep
+
+**What observable regression would escape if we deleted this test?** Reuse existing checks. Look for duplicates to remove and setup to simplify. Add missing assertions to the nearest integration or E2E scenario. Justify a new fixture by the risk that scenario cannot reasonably cover. Name the surviving check for each distinct risk. State which outcomes become manual checks and which lose coverage.
+
+Plan user journeys in `tests.md` first. Use E2E for workflows across components and integration tests for individual contracts and failure paths. Map each outcome to a scenario. For a unit test, explain which pure decision or boundary the real application cannot exercise reliably, safely or at reasonable cost.
+
+Weigh likelihood, harm and maintenance cost during planning. For a speculative failure with little harm and a safe retry, give an actionable error. Skip elaborate recovery, cleanup and dedicated fixtures. Consider a one-time experiment if permanent automation adds little. **When in doubt, ask the user during planning** what to keep. Explain the cost, impact, retry safety and lost coverage.
+
+Preserve agreed guarantees, required API and platform checks, known regressions, access boundaries, data integrity, required cleanup and protection against duplicate effects. Keep counts and ordering when the contract requires them.
+
+| Candidate | Decision |
+|---|---|
+| A restore E2E checks the recovered rows. A unit test checks that restore was called. | Delete the unit test. |
+| Fifteen invalid ports reach the same rejection path. | Keep representatives of distinct failures and meaningful boundaries. |
+| A test expects three calls to a private helper. | Check the visible result. Keep an explicit retry limit if required. |
+| A rare list read failure needs a separate network simulator. | Use the shared error scenario and show how to retry. |
+| Checking month boundaries through a live scheduler would take weeks. | Keep a focused unit test of the calculation. |
+| Recovery could reset the wrong cluster. | Keep the refusal check. A successful restart cannot establish it. |
+| A backup test checks only HTTP success. | Restore a known row and verify it. |
+| A test assumes a temporary password filename. | Check access and cleanup using the file supplied to the tool. |
+| A query rewrite breaks a test with no observable change. | Verify the response or persisted data through the public operation. |
+
+Use roughly **1:1** handwritten test to implementation lines to spot costly fixtures across a feature. Count new files, drivers, helpers and scripts with tests, and shipping and build code with implementation. Exclude generated files, dependencies, lockfiles, binaries and documentation. Skip the ratio for test-only repairs. Never enforce a quota, compress code or delete unique coverage to reach it.
+
+See the [manual reviewer check](../.agent-hooks/test-review-cases.md) for examples to run when changing review prompts.
 
 ## Layers
 
@@ -260,18 +286,30 @@ docker volume ls --filter label=databasus.k3s-fixture
 
 These commands also list fixtures active in other worktrees. Before removing anything, identify the killed run's fixture IDs and filter by `label=databasus.k3s-fixture=<fixture ID>`. Do not remove another run's resources.
 
+## Cloud S3 tests
+
+Use dedicated private test buckets shared with CI. Copy the commented settings from [`.env.example`](../.env.example) to `.env` and uncomment only the services you use. Keep the example commented so mise preserves injected values. Run `mise exec -- go -C backend test -count=1 -v ./internal/modules/storages/internal/providers -run 'Test.*ObjectStorage'`. Garage and MinIO run locally. With `TEST_IS_CLOUD_S3_REQUIRED` unset, empty or `false`, only completely unconfigured services skip. Set it to `true` to require all eight configurations across seven clouds, including restricted B2. Partial settings and other flag values fail.
+
+Prefix each endpoint below with `https://` and use port 443. Grant bucket location, versioning and inventory reads, object read, write and deletion, and multipart operations including listing parts and aborting uploads. On versioned buckets include version and marker listing and deletion, Object Lock configuration, retention and legal hold reads and explicit retention writes. Keep administration separate. Rotate both keys together in local settings and repository secrets, verify the new credentials, then revoke the old pair.
+
+| Service | Endpoint and bucket setup |
+|---|---|
+| AWS | `s3.<region>.amazonaws.com`. Use the same keys and region for two different buckets. Enable versioning and Object Lock without default retention on `TEST_AWS_S3_BUCKET`. Never enable versioning on `TEST_AWS_S3_PLAIN_BUCKET`. |
+| B2 | `s3.<region>.backblazeb2.com`. Enable Object Lock without default retention. |
+| B2 restricted | Use a separate private bucket with Object Lock disabled. Set `TEST_B2_RESTRICTED_S3_*` with a Read and Write key scoped to this bucket in the B2 console. Omit the Object Lock permissions above. Use separate keys for local runs and CI. |
+| R2 | `<32-hex-account-id>.r2.cloudflarestorage.com`. Use an unversioned bucket and an Object Read and Write token scoped to that bucket. Set a [one-day native lock](https://developers.cloudflare.com/r2/buckets/bucket-locks/) only on `databasus_locked/`. |
+| GCS | `storage.googleapis.com` with signing region `auto`. Use a private bucket that has never had versioning enabled. Disable soft delete and retention. Use HMAC keys for a dedicated service account with Storage Object User and Storage Bucket Viewer on this bucket only. |
+| UpCloud | `<service>.upcloudobjects.com`. Use the S3 port and an unversioned bucket. Like R2, this service uses region discovery. |
+| Neon | `<branch>.storage.c-<number>.<region>.aws.neon.tech`. Use a dedicated Neon project with no production data, versioning or locks. |
+| Supabase | `<project-ref>.storage.supabase.co/storage/v1/s3`. Keys cover the project. Use a dedicated project and confirm versioning and locks are off before testing. |
+
+Keep `databasus_e2e_` unlocked. Protected test files can remain in the bucket after retention ends. Tests leave cloud lifecycle settings unchanged.
+
+Each run cleans only its random prefix. After interruption, confirm the run stopped and identify its exact prefix. Age alone cannot establish ownership. List all pages of objects and incomplete uploads, plus versions and markers on versioned buckets. On Supabase and GCS use object and upload listings only. A version request can return an ordinary listing. Decode URL-encoded keys once, accounting for SDK decoding. Stop on uncertain ownership, history or protection. Abort only matching uploads by key and ID. Delete eligible keys individually, or exact versions before markers. Re-list to confirm removal. Leave protected data until expiry.
+
 ## Neon tests
 
-Two tests reach an external service, Neon, because a managed service behaves in ways a container does not reproduce:
-
-- **The backup test** backs up and restores a database of a real Neon project through the API.
-- **The storage test** saves, reads and deletes files in Neon Object Storage through the S3 storage provider, including a multipart file and a cancelled save. It exists because a managed object storage service may reject request details that MinIO accepts.
-
-Each test also runs against a container, PostgreSQL or MinIO, so its own logic is checked without Neon.
-
-Both use a dedicated Neon project that holds no production data. Each run marks what it creates and removes it at the end. It also sweeps what killed runs left behind, so parallel runs share one project.
-
-Without the Neon settings, a test skips locally. In CI its group requires the settings, so a missing secret fails the check. For local runs, uncomment the relevant Neon entries from [`.env.example`](../.env.example) in `.env` and fill them in. Keep them commented in the example because mise would overwrite CI values with empty strings. [`scripts/ci/tests/neon_secret_test.py`](../scripts/ci/tests/neon_secret_test.py) lists which CI group receives which secret.
+Use a dedicated Neon project with no production data. The logical backup test creates databases and roles, backs up and restores the test database and sweeps abandoned test databases across the project. Set `TEST_NEON_DATABASE_URL` locally. CI requires it with `TEST_IS_NEON_REQUIRED=true` in the logical group. [Neon Object Storage](#cloud-s3-tests) uses separate settings and manual recovery after interruption.
 
 ## Databasus recovery-cycle tests
 
@@ -365,16 +403,17 @@ The standalone command tests `DATABASUS_IMAGE` when it is set, or builds an imag
 
 ## Checking work
 
-An agent checks a finished change with `mise run test-change <change>`, which runs the selection of the change's [test plan](#test-plans). It never runs `mise run test`: that command runs every suite, and only a person starts it. CI runs every applicable suite before release except the local-only `review-hooks` and `lifecycle-interruption-checks` suites.
+An agent checks a finished change with `mise run test-change <change>`, which runs the selection of the change's [test plan](#test-plans). It never runs `mise run test`: that command runs every suite, and only a person starts it. CI runs the applicable release suites. The review hooks and lifecycle interruption checks run locally. CI builds Desktop on Linux x64 but does not yet run the native Desktop group.
 
 - For work outside an OpenSpec change, run the affected package or screen tests directly.
 - For a presentation change, run the frontend checks and verify the affected layout in a browser.
 - Documentation-only changes need no test run.
 
-`mise run test` runs every test that needs only the usual Docker development environment:
+`mise run test` includes the following checks, subject to [platform availability](#platform-test-groups). Full runs require the [Desktop prerequisites](#native-desktop-tests).
 
 - every backend package except the upgrade test, which runs as its own suite;
 - the frontend unit and screen tests and frontend browser UI;
+- both native Desktop steps;
 - the upgrade test;
 - the browser end-to-end suite and its unit, lifecycle and interruption checks;
 - the script and review hook tests.
@@ -401,6 +440,7 @@ For an OpenSpec change, select only the tests the diff can break. On Ubuntu, `mi
 | Storage and notifications | Yes | Yes | Yes |
 | File privacy, processes and cancellation through the API | Yes | Yes | Yes |
 | Desktop startup and client checks | Yes | Yes | Yes |
+| Native Desktop application | Yes | Yes | Yes |
 | Server image and upgrades | Yes | Yes | No |
 | Physical PostgreSQL backups, WAL, Patroni and CloudNativePG | Yes | Yes | No |
 | Docker restore verification and verification agent | Yes | Yes | No |
@@ -437,17 +477,16 @@ Run the following commands from the checkout root before direct backend integrat
 ```powershell
 mise exec python go -- python scripts/windows_services.py
 mise exec python go -- python scripts/windows_clients.py
-mise exec python go -- python scripts/windows_clients.py --check
 mise exec go -- go -C backend test -count=1 ./internal/lib/testdb ./internal/engines/clienttools
 ```
 
 The first command starts the shared database, checks SQL through the published port, reads a file from a read-only bind mount and makes a signed MinIO request. If the mount fails, check Docker file sharing for the checkout. For an unreachable address check loopback port forwarding. For a rejected signature check the host and Docker clocks and any proxy that rewrites the request.
 
-The client installer checks the [Windows files](../assets/desktop/windows-x64/) against the committed SHA256 inventory, then copies the required commands, DLLs and private resources into `assets/tools/windows-x64`. It needs no vendor downloads. Existing installations are verified in place. If an installed file differs, move that directory aside and rerun the installer. If the checkout fails verification, restore the committed inputs or follow the [upgrade procedure](how-to-upgrade-deps.md#desktop-tool-bundles). A system copy cannot satisfy this check.
+The client installer copies required commands, DLLs and private resources from the [Windows files](../assets/desktop/windows-x64/) to `assets/tools/windows-x64` without vendor downloads. It leaves an existing installation untouched. Move the installation aside and rerun the installer after refreshing inputs or if a file is missing or damaged. Follow the [upgrade procedure](how-to-upgrade-deps.md#desktop-tool-bundles) to refresh the checkout.
 
 Run the tests as an ordinary user. For tests that create symbolic links, enable Developer Mode or use an account with the Create symbolic links right. The cross-volume storage check needs a second writable fixed drive. Accept the elevation prompt for `TestPrivateFileAccess`. Its supervisor creates a temporary local account, checks the worker with a separate user token and confirms account deletion even if the worker dies. Refusing elevation or failing to confirm removal fails the check.
 
-Browser tests exercise the Linux application image. The Python controller runs on Windows and uses Docker Compose, a local engine that supports `docker image save --platform` and an isolated privileged Docker daemon for recovery checks. Browser tests do not exercise the native Desktop executable. Run `mise exec go -- go -C backend test -count=1 -timeout 60m ./cmd/databasus -run '^TestDesktopProfile$'` for that.
+Browser tests exercise the Linux application image. The Python controller runs on Windows and uses Docker Compose, a local engine that supports `docker image save --platform` and an isolated privileged Docker daemon for recovery checks. For a native Desktop backend check, run `mise exec go -- go -C backend test -count=1 -timeout 60m ./cmd/databasus -run '^TestDesktopProfile$'`. For Electron, follow [Native Desktop tests](#native-desktop-tests).
 
 #### MySQL row restoration on Windows
 
@@ -465,7 +504,7 @@ Confirm that `restores_the_rows` passes for each refreshed line. A skipped or un
 
 ### Test plans
 
-Every OpenSpec change carries a test plan, `tests.md`, written after its task list. The plan has three parts:
+Every OpenSpec change carries a test plan, `tests.md`, written after its task list. Apply [Which tests to keep](#which-tests-to-keep) when choosing the checks for each task and recording them in the plan. The plan has three parts:
 
 - **Impact**: what the change touches and which tests that can break, with the reason. Follow callers across module boundaries. The import graph alone is too coarse, because module tests build the whole application, and it does not see migrations, the API contract, client tool bundles or the frontend.
 - **Not selected**: every affected area or engine version the selection leaves out, with the reason it cannot break.
@@ -475,7 +514,7 @@ Every OpenSpec change carries a test plan, `tests.md`, written after its task li
 |---|---|
 | `backend <package pattern> [-run <regex>]` | Go packages of the backend module, as `go test` patterns relative to `backend/`, optionally filtered |
 | `frontend <path> [-t <test name>]` | frontend test files under a path relative to `frontend/`, starting with `src/` or `tooling/` |
-| `suite <name>` | `browser-ui`, `e2e-browser`, `e2e-unit`, `lifecycle` (the crashed-run probes and the parts of the other lifecycle probes), `lifecycle-interruption-checks`, `upgrade`, `scripts` or `review-hooks` |
+| `suite <name>` | `browser-ui`, `desktop`, `e2e-browser`, `e2e-unit`, `lifecycle` (the crashed-run probes and the parts of the other lifecycle probes), `lifecycle-interruption-checks`, `upgrade`, `scripts` or `review-hooks` |
 | `none` | nothing, as the only line, for a change that can break no test |
 
 Selectors name tests, never commands, flags, limits or timeouts. The runner applies the limits of [Parallelism in local runs](#parallelism-in-local-runs) and the browser ordering of `mise run test`. A plan never selects the whole test set: the review hooks refuse `./...`, `./internal/...`, `./internal/modules/...`, `./internal/engines/...` and `./internal/lib/...`, any pattern that reaches the upgrade test, such as `./e2e/...`, and `tooling`, `src` or a whole frontend layer: `src/pages`, `src/widgets`, `src/features`, `src/entities` or `src/shared`.
@@ -495,8 +534,19 @@ An unmatched selector fails the run. A confirmed platform exclusion is the excep
 
 The plan follows the implementation. An agent that finds an affected area the plan missed, or a selected area the change no longer affects, updates the plan before the final run. The proposal review checks the plan against the design and the tasks, and the implementation review checks it against the diff. [`scripts/test_plan.py`](../scripts/test_plan.py) owns the grammar that both the runner and the review hooks read.
 
+### Native Desktop tests
+
+Run `mise run test-group desktop` as an ordinary user or select `suite desktop` in a change plan. No Docker or shared PostgreSQL is needed. The runner installs frontend dependencies for Playwright. It runs profile, service and window tests as `desktop`, then `desktop-offline` checks a scheduled encrypted backup while the window is hidden and compares restored rows. Tests use disposable profiles with anonymous reporting disabled. Network access can stay enabled. Either failure or an empty step fails the run.
+
+- On Linux x64 and arm64, install the [VM prerequisites](how-to-setup-vm.md#client-libraries) and [sandbox profile](how-to-setup-vm.md#browser-for-coding-agents). Without a supplied build the runner builds only the host target in a temporary directory. A supplied Linux build needs no Desktop dependency installation. Bubblewrap gives each step its own process list and temporary profiles so a PostgreSQL container with the same user ID cannot interfere with ownership checks.
+- On Windows x64, use an ordinary interactive PowerShell session on NTFS. Build with `mise run desktop:build win32-x64` on Ubuntu and copy the entire `temp/desktop/win32-x64` directory to Windows. Set `$env:DATABASUS_DESKTOP_APP` to its absolute path for both full and Desktop runs.
+- CI also requires `DATABASUS_DESKTOP_APP` for this group. A supplied directory must match the host target and Git revision in `build.json` and contain Electron, the application entry point and the backend. A rejected build is never replaced. Rebuild after local edits because the revision cannot identify them.
+
+To repeat one step directly, install frontend dependencies and use `pnpm --dir desktop test` or `pnpm --dir desktop test:offline`. On Windows first run `pnpm --dir desktop install --frozen-lockfile --ignore-scripts`. On Linux prefix each test with `aa-exec -p playwright-chromium -- xvfb-run -a`. Omit the `aa-exec` part where user namespaces are unrestricted. Stop competing tests before direct runs. Direct commands share the host process list, use the supplied path or the matching output of `mise run desktop:build` under `temp/desktop` and skip the runner's build validation and lock.
+
 ### What runs separately
 
+- In a Linux x64 graphical session after `mise run desktop:build linux-x64`, launch with `IS_DISABLE_ANONYMOUS_TELEMETRY=true aa-exec -p playwright-chromium -- pnpm --dir desktop exec electron .`. Quit from the tray. Development ignores `DATABASUS_INSTALLATION_METHOD`. Installed builds forward it to the backend.
 - The rootful Podman subset (`mise run agent:e2e-podman`) needs its socket configured.
 - The filesystem suite (`mise run test-filesystem`) needs host support for NFS/CIFS and their mount clients.
 - Every suite can also run directly when checking a change that touches it. The [commands](#commands) below include hidden CI tasks, which remain callable by name.
@@ -508,9 +558,9 @@ CI repeats local verification on clean runners. The [release workflow](../.githu
 - Native amd64 and arm64 jobs exercise supported test surfaces. An architecture matrix or a local amd64 pass does not establish a successful native ARM run.
 - Sharding cannot exclude unweighted or newly added tests. Failures do not cancel other matrix legs, and each selected package runs once.
 - Unsupported server images follow the [shared exclusion policy](../backend/internal/lib/testcontainers/unavailable_images.json). Those versions still run where images exist, and container-free refusal checks remain on ARM. Other image failures are fatal.
-- Image-based suites consume candidates built for the tested commit and architecture. Host, engine and candidate architecture are checked before scenarios.
+- Image-based suites consume candidates built for the tested commit and architecture. Host, engine and candidate architecture are checked before scenarios. Publishing rebuilds the image from the same Dockerfile with the release version chosen after checks, so the published image differs from the tested candidate.
 - Podman and network-filesystem tests need suitable hosts. Local fixture checks do not prove mounted-filesystem behavior.
-- The `logical` and `storage-providers` groups need repository secrets for the [Neon tests](#neon-tests). [`scripts/ci/tests/neon_secret_test.py`](../scripts/ci/tests/neon_secret_test.py) names them per group.
+- The `logical` group requires the [Neon database](#neon-tests). Supply the [cloud S3 settings](#cloud-s3-tests) as repository secrets for the `storage-providers` test step. Before rollout, add all five `TEST_GCS_S3_*` secrets from the example by name, using dedicated test values. The step sets `TEST_IS_CLOUD_S3_REQUIRED=true`. Each architecture must pass the [required storage checks](../scripts/ci/tests/neon_secret_test.py) before version selection. A skipped or missing check or a failing process blocks publication.
 - Backend CI uses race detection. Add `-race` to a direct local command when reproducing a reported race. Routine local runs omit it for speed.
 - Python quality and dependency checks gate both release and development publication. Offline dependency checks do not establish release age or replace locked installation.
 
@@ -528,7 +578,7 @@ Lint, formatting checks and type checks cover repository-owned Python, including
 
 The [quality runner](../scripts/python_quality.py) owns file discovery and tool invocation.
 
-Type checking uses the browser project's locked dependencies and pinned Python. It needs neither Docker nor a running application. Initial dependency preparation may need network access, and setup failures fail lint. The [annotation convention](../AGENTS.md#functions-methods-and-types) applies at function and external-data boundaries.
+Type checking uses the browser project's locked dependencies and pinned Python. It needs neither Docker nor a running application. Initial dependency preparation may need network access, and setup failures fail lint. The [annotation convention](../.agents/skills/code-shape/SKILL.md#functions-methods-and-types) applies at function and external-data boundaries.
 
 The pre-commit hook checks the full Python selection when Python or its quality configuration changes. It makes no automatic fixes and does no stashing. Unrelated prose does not select it.
 
@@ -589,7 +639,7 @@ To repeat one failing test, call its Go or frontend runner directly. This takes 
 | What                                                   | Command                                                                          |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
 | The tests a change's test plan selects                 | `mise run test-change <change>`                                                  |
-| All tests for the usual Docker development environment, started by a person | `mise run test`                                       |
+| Full run, started only by a person. See [Docker and native Desktop prerequisites](#checking-work) | `mise run test` |
 | One backend test, in `backend/`, see below             | `go test -count=1 -run 'TestName/scenario text' ./internal/modules/<module>/...` |
 | Verification agent unit tests                          | `mise run agent:test`                                                            |
 | Verification agent end-to-end tests on Docker          | `mise run agent:e2e`                                                             |

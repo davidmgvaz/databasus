@@ -12,6 +12,7 @@ from unittest.mock import patch
 from testing import test_selection
 from testing.test_selection import ROOT
 from testing.tests.runner_project import (
+    create_desktop_app,
     create_project,
     exclude_suites,
     get_environment,
@@ -195,30 +196,94 @@ func TestFailure(t *testing.T){
     def test_ci_requires_a_passing_child_even_when_the_parent_passes(self) -> None:
         source = self.package / "sum_test.go"
         source.write_text("""package arithmetic
-import "testing"
-func TestSum(t *testing.T){
-    t.Run("adds",func(t *testing.T){})
-    t.Run("offline",func(t *testing.T){t.Skip("service unavailable")})
+import ("os"; "testing")
+
+func TestMain(m *testing.M) {
+    status := m.Run()
+    if status == 0 && os.Getenv("CHILD_MODE") == "exit" {
+        os.Exit(1)
+    }
+
+    os.Exit(status)
+}
+
+func TestSum(t *testing.T) {
+    mode := os.Getenv("CHILD_MODE")
+    t.Run("peer", func(t *testing.T){
+        if mode == "skip-peer" {
+            t.Skip("service unavailable")
+        }
+    })
+
+    if mode == "missing" || mode == "wrong-package" {
+        return
+    }
+
+    t.Run("adds", func(t *testing.T){
+        switch mode {
+        case "skip":
+            t.Skip("service unavailable")
+        case "fail":
+            t.Fatal("failed child")
+        }
+    })
+}
+""")
+        other = self.backend / "neighbor"
+        other.mkdir()
+        (other / "sum_test.go").write_text("""
+package neighbor
+import ("os"; "testing")
+
+func TestSum(t *testing.T) {
+    if os.Getenv("CHILD_MODE") == "wrong-package" {
+        t.Run("adds", func(t *testing.T){})
+    }
 }
 """)
         self.environment.update(GITHUB_ACTIONS="true", GITHUB_JOB="job", RUNNER_TEMP=str(self.root))
-        for test, can_prepare, can_pass in (
-            ("TestUnknown/adds", False, False),
-            ("TestSum/old", True, False),
-            ("TestSum/offline", True, False),
-            ("TestSum/adds", True, True),
-        ):
-            with self.subTest(test=test):
-                self.environment["REQUIRED_TESTS"] = "./arithmetic:" + test
-                prepared = self.invoke("--prepare-job", "other")
-                self.assertEqual(prepared.returncode == 0, can_prepare, prepared.stderr)
-                if not can_prepare:
-                    self.assertIn("missing or excluded", prepared.stderr)
+        self.environment["REQUIRED_TESTS"] = "./arithmetic:TestUnknown/adds"
+        prepared = self.invoke("--prepare-job", "other")
+        self.assertNotEqual(prepared.returncode, 0)
+        self.assertIn("missing or excluded", prepared.stderr)
+
+        self.environment["REQUIRED_TESTS"] = "./arithmetic:TestSum/peer ./arithmetic:TestSum/adds"
+        prepared = self.invoke("--prepare-job", "other")
+        self.assertEqual(prepared.returncode, 0, prepared.stderr)
+
+        durations = self.root / "durations.tsv"
+        self.environment["DURATIONS_FILE"] = str(durations)
+        diagnostic = "required CI check did not pass: databasus-backend/arithmetic TestSum/"
+
+        for mode in ("missing", "wrong-package", "skip", "skip-peer", "fail", "exit", "pass"):
+            with self.subTest(mode=mode):
+                self.environment["CHILD_MODE"] = mode
+
+                completed = self.invoke("--group", "other")
+                records = durations.read_text()
+
+                self.assertEqual(completed.returncode == 0, mode == "pass", completed.stderr)
+
+                if mode == "skip-peer":
+                    self.assertIn("arithmetic\tTestSum/peer\tskip\t", records)
+                    self.assertIn("arithmetic\tTestSum/adds\tpass\t", records)
+                    self.assertIn(diagnostic + "peer", completed.stderr.splitlines())
+                    self.assertNotIn(diagnostic + "adds", completed.stderr)
                     continue
-                result = self.invoke("--group", "other")
-                self.assertEqual(result.returncode == 0, can_pass, result.stderr)
-                if not can_pass:
-                    self.assertIn("required CI check did not pass", result.stderr)
+
+                self.assertNotIn(diagnostic + "peer", completed.stderr)
+                self.assertIn("arithmetic\tTestSum/peer\tpass\t", records)
+
+                if mode == "wrong-package":
+                    self.assertIn("neighbor\tTestSum/adds\tpass\t", records)
+
+                if mode == "exit":
+                    self.assertIn("arithmetic\tTestSum/adds\tpass\t", records)
+                    self.assertNotIn("\tfail\t", records)
+                    self.assertNotIn("required CI check did not pass", completed.stderr)
+                elif mode != "pass":
+                    self.assertIn(diagnostic + "adds", completed.stderr.splitlines())
+
         self.environment["GITHUB_JOB"] = "unrelated"
         self.assertIn("differs from preflight", self.invoke("--group", "other").stderr)
 
@@ -346,28 +411,38 @@ console.log(JSON.stringify({suites:shard==='--shard=3/3'?[]:[{title:'one'}]}));"
         self.assertIn("required check ./arithmetic:TestSum/adds excluded", result.stderr)
         self.assertFalse((self.root / "databasus-ci-tests.json").exists())
 
-    def test_cpu_only_sibling_does_not_start_postgres(self) -> None:
+    def prepare_repository_package(self, package: str) -> None:
         use_repository_backend(self.backend)
-        self.plan.write_text(
-            make_plan(
-                "backend ./internal/modules/backups/internal/pipeline -run '^TestNewPostgresqlSizeEstimate$'"
-            )
+
+        # A cold backend build can exhaust the runner's deadline before the selected test starts.
+        subprocess.run(
+            ["go", "test", "-c", "-o", os.devnull, package],
+            cwd=self.backend,
+            env=self.environment,
+            check=True,
+            timeout=600,
         )
+
+    def test_cpu_only_sibling_does_not_start_postgres(self) -> None:
+        package = "./internal/modules/backups/internal/pipeline"
+        self.prepare_repository_package(package)
+        self.plan.write_text(make_plan(f"backend {package} -run '^TestNewPostgresqlSizeEstimate$'"))
+
         result = self.invoke("--change", "example")
+
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("[database]", result.stdout)
         self.assertIn("executed ", result.stdout)
 
     def test_required_neon_without_credentials_is_an_error_at_subtest_depth(self) -> None:
-        package = "internal/modules/backups/e2e/postgresql/neon"
+        package = "./internal/modules/backups/e2e/postgresql/neon"
+        self.prepare_repository_package(package)
         self.plan.write_text(
             make_plan(
-                "backend ./"
-                + package
-                + " -run '^TestBackupAndRestoreOnNeon$/^restores_every_backup_of_the_owner_and_a_limited_user_into_a_new_database_and_over_the_source$'"
+                f"backend {package} -run '^TestBackupAndRestoreOnNeon$/^restores_every_backup_of_the_owner_and_a_limited_user_into_a_new_database_and_over_the_source$'"
             )
         )
-        use_repository_backend(self.backend)
+
         self.environment.pop("TEST_NEON_DATABASE_URL", None)
         for setting in (None, "false", "true"):
             with self.subTest(required=setting):
@@ -651,7 +726,7 @@ func main(){
         extension = ".exe" if os.name == "nt" else ""
         executable = binary / ("pnpm" + extension)
         subprocess.run(["go", "build", "-o", str(executable), str(stub)], check=True, cwd=self.root)
-        for name in ("docker", "mise", "uv"):
+        for name in ("docker", "mise", "uv", "bwrap", "xvfb-run", "Xvfb", "xauth", "aa-exec"):
             shutil.copy2(executable, binary / (name + extension))
         self.environment["PATH"] = str(binary) + os.pathsep + self.environment["PATH"]
         self.environment.pop("DATABASUS_IMAGE", None)
@@ -661,6 +736,7 @@ func main(){
 
     def test_browser_plans_use_discovery_and_isolate_preparation_failures(self) -> None:
         self.install_browser_commands()
+        self.environment["DATABASUS_DESKTOP_APP"] = str(create_desktop_app(self.root))
         (self.package / "sum_test.go").write_text(
             'package arithmetic;import "testing";func TestSum(t *testing.T){}'
         )

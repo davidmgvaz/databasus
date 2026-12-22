@@ -97,8 +97,9 @@ func (worker *cleanupWorker) requireRemoved(t *testing.T) {
 	require.False(t, worker.pending(t))
 }
 
-func (worker *cleanupWorker) requireRefusal(t *testing.T) {
+func (worker *cleanupWorker) getPendingError(t *testing.T) string {
 	t.Helper()
+
 	var causes []string
 	worker.app.QuerySQL(
 		t,
@@ -106,10 +107,18 @@ func (worker *cleanupWorker) requireRefusal(t *testing.T) {
 		"SELECT last_error FROM storages_pending_file_deletions WHERE storage_id=?",
 		worker.file.StorageID,
 	)
+
 	require.Len(t, causes, 1)
-	require.Contains(t, causes[0], "AccessDenied")
-	require.NotContains(t, causes[0], "secret")
-	require.NotContains(t, causes[0], "https://")
+	return causes[0]
+}
+
+func (worker *cleanupWorker) requireRefusal(t *testing.T) {
+	t.Helper()
+
+	cause := worker.getPendingError(t)
+	require.Contains(t, cause, "AccessDenied")
+	require.NotContains(t, cause, "secret")
+	require.NotContains(t, cause, "https://")
 }
 
 func refuse(operation string) func(*http.Request) int {

@@ -10,7 +10,7 @@ import {
   useInstanceBackupStatus,
   useRefreshInstanceBackupStatus,
 } from '@/entities/instance-backups';
-import { type InstanceSettings, TwoFactorRequirement } from '@/entities/users';
+import { DesktopContext, type InstanceSettings, TwoFactorRequirement } from '@/entities/users';
 import { CreateWorkspaceDialog } from '@/features/create-workspace';
 import { DashboardPage } from '@/pages/dashboard';
 import { DatabasesPage } from '@/pages/databases';
@@ -236,7 +236,7 @@ export const ApplicationScreen = () => {
     );
 
   return (
-    <>
+    <DesktopContext value={startup.isDesktop ?? false}>
       <AppShell
         footer={
           <div className="hidden shrink-0 text-xs text-muted md:flex md:flex-col md:items-start">
@@ -441,6 +441,6 @@ export const ApplicationScreen = () => {
           }}
         />
       )}
-    </>
+    </DesktopContext>
   );
 };

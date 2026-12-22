@@ -44,7 +44,7 @@ Two words are used throughout this guide:
  +----------------------------------------------+
 ```
 
-This guide ends with a guest ready for work: the project's tools installed, the commit hook in place and the app running. The [commands of daily work](../AGENTS.md#development-environment) are listed in `AGENTS.md`.
+This guide ends with a guest ready for work: the project's tools installed, the commit hook in place and the app running. See [mise tasks](../mise.toml) for daily commands.
 
 ## Requirements
 
@@ -387,12 +387,14 @@ The bundled database clients in [`assets/tools`](../assets/tools/README.md) were
 sudo apt-get update
 sudo apt-get install -y postgresql-common
 sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-sudo apt-get install -y patchelf libedit2 libncurses6 libtinfo6 libpq5 libmariadb3 libgnutls30 zstd netcat-openbsd
+sudo apt-get install -y patchelf libedit2 libncurses6 libtinfo6 libpq5 libmariadb3 libgnutls30 zstd netcat-openbsd xvfb xauth bubblewrap apparmor-utils
 for library in libncurses libtinfo; do
     library_path=$(dpkg-query -L "${library}6" | grep "/${library}[.]so[.]6$")
     sudo ln -sf "$library_path" "${library_path%.6}.5"
 done
 ```
+
+[Native Desktop tests](testing.md#native-desktop-tests) use Bubblewrap, Xvfb and xauth. Install the browser libraries and load the [sandbox profile](#browser-for-coding-agents) before a full run.
 
 ### Docker
 
@@ -460,7 +462,7 @@ cd ~/databasus
 mise install --locked --include-task-tools
 ```
 
-`--locked` installs exactly the versions recorded in `mise.lock`, so every command resolves to the pinned version.
+`--locked` installs the tool versions recorded in `mise.lock`. The postinstall hook installs the JavaScript dependencies from their lockfiles. If mise reports a postinstall warning, run `mise run dev:dependencies` to see and resolve the installation error.
 
 Install the commit hook once per clone:
 
@@ -504,7 +506,6 @@ Run the sandbox check again as your ordinary user after loading the profile.
 Coding agents check pages through the `chrome-devtools` MCP server, which drives a Chromium inside the guest. `BROWSER_HEADLESS` in `.env` chooses whether it runs headless or as a visible window. Install the Chromium build of the Playwright version the frontend pins:
 
 ```sh
-pnpm --dir frontend install
 pnpm --dir frontend exec playwright install --with-deps --no-shell chromium
 ```
 

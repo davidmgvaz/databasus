@@ -12,7 +12,10 @@ import (
 
 	"databasus-backend/internal/agent/containerexec"
 	"databasus-backend/internal/agent/dbconn"
+	"databasus-backend/internal/agent/verifier"
 )
+
+const connectionTimeout = `psql: error: connection to server at "127.0.0.1", port 5432 failed: timeout expired`
 
 // fakeClusterContainer answers the commands a physical verification runs in its container the
 // way the image's tools do, from a scripted cluster: the recovery script's outcome, how many
@@ -22,12 +25,14 @@ type fakeClusterContainer struct {
 	mu    sync.Mutex
 	execs []recordedClusterExec
 
+	extractResult      containerexec.Result
 	scriptResult       containerexec.Result
 	runScript          func(context.Context) error
 	startResult        containerexec.Result
 	pollsUntilReady    int
 	isServerGone       bool
 	serverLog          string
+	timeoutsByDatabase map[string]int
 	bootstrapSuperuser string
 	isInRecovery       bool
 	reachedLsn         string
@@ -80,12 +85,16 @@ func (c *fakeClusterContainer) Exec(
 	execErr := c.execErrByCommand[getClusterStep(cmd)]
 	c.mu.Unlock()
 
+	if getClusterStep(cmd) == "extract" {
+		return c.extractResult, execErr
+	}
+
 	if execErr != nil {
 		return containerexec.Result{}, execErr
 	}
 
 	switch getClusterStep(cmd) {
-	case "dd", "write access files", "pg_ctl stop":
+	case "prepare", "write access files", "pg_ctl stop":
 		return containerexec.Result{ExitCode: 0}, nil
 	case "recovery script":
 		if c.runScript != nil {
@@ -121,7 +130,7 @@ func (c *fakeClusterContainer) Exec(
 	}
 }
 
-func (c *fakeClusterContainer) GetInContainerConn() dbconn.Conn { return dbconn.Conn{} }
+func (c *fakeClusterContainer) GetInContainerConn() dbconn.Conn { return testConn() }
 
 func (c *fakeClusterContainer) GetDiskUsageBytes(context.Context) (int64, error) {
 	c.hasMeasuredDisk.Store(true)
@@ -149,9 +158,22 @@ func (c *fakeClusterContainer) answerReadiness() containerexec.Result {
 
 func (c *fakeClusterContainer) answerQuery(cmd []string) containerexec.Result {
 	database := getFlagValue(cmd, "-d")
+	if c.timeoutsByDatabase[database] > 0 {
+		c.timeoutsByDatabase[database]--
+		return containerexec.Result{ExitCode: 2, Stderr: connectionTimeout}
+	}
+
 	sql := cmd[len(cmd)-1]
 
 	switch {
+	case sql == verifier.DBSizeSQL:
+		return containerexec.Result{Stdout: "10485760\n"}
+	case sql == verifier.SchemaCountSQL:
+		return containerexec.Result{ExitCode: 2, Stderr: connectionTimeout}
+	case sql == verifier.TableCountSQL:
+		return containerexec.Result{Stdout: "3\n"}
+	case sql == "SELECT 1":
+		return containerexec.Result{Stdout: "1\n"}
 	case strings.Contains(sql, "oid = 10"):
 		return containerexec.Result{ExitCode: 0, Stdout: c.bootstrapSuperuser + "\n"}
 	case strings.Contains(sql, "pg_is_in_recovery"):
@@ -229,8 +251,24 @@ func (c *fakeClusterContainer) findExecs(step string) []recordedClusterExec {
 	return found
 }
 
+func (c *fakeClusterContainer) getQueriesByDatabase() map[string][]recordedClusterExec {
+	attempts := map[string][]recordedClusterExec{}
+	for _, query := range c.findExecs("psql") {
+		database := getFlagValue(query.cmd, "-d")
+		attempts[database] = append(attempts[database], query)
+	}
+
+	return attempts
+}
+
 func getClusterStep(cmd []string) string {
 	switch cmd[0] {
+	case "flock":
+		if slices.Contains(cmd, "--agent-extract") {
+			return "extract"
+		}
+
+		return "prepare"
 	case "sh":
 		if cmd[1] != "-c" {
 			return "recovery script"

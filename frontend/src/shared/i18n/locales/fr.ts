@@ -112,7 +112,6 @@ export const fr: typeof en = {
       submit: 'Valider',
       description:
         "L'accès automatique au presse-papiers n'est pas disponible. Collez votre contenu ci-dessous.",
-      placeholder: 'Collez votre chaîne de connexion ici...',
     },
     oauthCallback: {
       failedTitle: "Échec de l'authentification",
@@ -312,7 +311,7 @@ export const fr: typeof en = {
     externalRegistrations: {
       title: 'Autoriser les inscriptions externes',
       description:
-        'Désactivé par défaut. Si l’option est activée, tout le monde peut créer un compte depuis l’écran de connexion. Sinon, les nouvelles personnes arrivent par des liens d’invitation que créent les administrateurs des espaces de travail.',
+        'Désactivé par défaut. Si l’option est activée, tout le monde peut créer un compte depuis l’écran de connexion.',
     },
     memberInvitations: {
       title: 'Autoriser les invitations par les membres',
@@ -2682,6 +2681,16 @@ export const fr: typeof en = {
       deleted: 'supprimée',
     },
   },
+  setupChoice: {
+    title: 'Comment souhaitez-vous commencer ?',
+    continueSetup: 'Continuer la configuration de Databasus',
+    recover: 'Restaurer Databasus à partir d’une sauvegarde',
+    later: 'Vous pouvez aussi restaurer une sauvegarde plus tard dans les paramètres de Databasus.',
+    fileHint: 'Choisissez le fichier .dbbackup dans votre stockage de sauvegardes.',
+    combine: 'Comment réunir les parties d’une sauvegarde',
+    saveKey:
+      'Cette opération remplace aussi votre clé maîtresse actuelle. Enregistrez-la au préalable si vous devez ouvrir des sauvegardes de cette installation.',
+  },
   instanceRecovery: {
     open: "Restaurer à partir d'une sauvegarde",
     form: {
@@ -2701,7 +2710,8 @@ export const fr: typeof en = {
       upload: 'Envoyer et vérifier',
       uploading: 'Envoi du fichier...',
       preparing: 'Vérification et préparation de la sauvegarde Databasus...',
-      ready: 'La sauvegarde Databasus est prête à remplacer cette installation.',
+      ready:
+        'Arrêtez l’ancien serveur Databasus avant de continuer. Sinon, les deux serveurs lanceront les mêmes sauvegardes.',
       snapshot: 'Instantané du {{time}}, créé par Databasus {{version}}.',
       releaseMismatch:
         'Ce fichier a été créé par Databasus {{sourceRelease}}, alors que cette installation exécute {{runningRelease}}. Restaurez-le avec Databasus {{sourceRelease}}.',
@@ -2717,7 +2727,7 @@ export const fr: typeof en = {
       description:
         "Les comptes, les paramètres et l'historique des sauvegardes actuels sont remplacés par l'instantané. Votre session actuelle se termine, et vous vous connectez ensuite avec un compte de la sauvegarde Databasus.",
       confirmReplacement: "Je comprends que l'état actuel de cette installation sera remplacé",
-      submit: 'Remplacer',
+      submit: 'Remplacer cette installation',
     },
     discardedCleanup:
       "Les écritures et suppressions de fichiers inachevées de l'ancienne instance ont été abandonnées au lieu d'être rejouées : {{count}}. Ces fichiers devront peut-être être nettoyés manuellement.",
@@ -2730,14 +2740,14 @@ export const fr: typeof en = {
       masterKeyInvalid: 'La clé maîtresse ne déchiffre pas ce fichier de sauvegarde Databasus.',
       releaseMismatch: 'La sauvegarde Databasus a été créée par une autre version de Databasus.',
       schemaIncompatible:
-        'La sauvegarde Databasus ne correspond pas au schéma de base de données de cette version.',
-      insufficientDiskSpace:
-        "Le serveur n'a pas assez d'espace disque libre pour préparer la restauration.",
-      importFailed: "Impossible d'importer la sauvegarde Databasus.",
-      expired: "La restauration préparée a expiré avant d'être appliquée.",
+        'Utilisez la version exacte de Databasus qui a créé cette sauvegarde ou choisissez-en une autre.',
+      insufficientDiskSpace: 'Libérez de l’espace sur le serveur Databasus et réessayez.',
+      importFailed:
+        'Databasus n’a pas pu importer cette sauvegarde. Envoyez-la à nouveau ou choisissez-en une autre.',
+      expired: 'La restauration a expiré. Envoyez à nouveau la sauvegarde.',
       quiescenceFailed:
-        "Databasus n'a pas pu suspendre son activité pour appliquer la restauration.",
-      interrupted: 'La restauration a été interrompue.',
+        'Databasus n’a pas pu arrêter toutes les tâches. Votre installation reste intacte. Attendez la fin des tâches et renvoyez la sauvegarde.',
+      interrupted: 'La restauration a été interrompue. Envoyez à nouveau la sauvegarde.',
     },
   },
   authenticatorApp: {
@@ -2874,19 +2884,14 @@ export const fr: typeof en = {
       read: 'Impossible de vérifier le second fichier de test. Demandez à l’administrateur de vérifier les droits de lecture et si le fichier a changé.',
     },
     lock: {
-      testWarning:
-        'Même les administrateurs ne peuvent pas supprimer ces fichiers avant la fin de la protection. Annuler les modifications les laisse dans le bucket.',
-      label: 'Protéger les nouvelles sauvegardes contre la suppression (jours)',
-      hint: 'Indiquez une durée uniquement si le bucket n’a pas de durée par défaut. Laissez vide pour appliquer ses règles sans vérifier de minimum.',
+      label: 'Verrouillage des sauvegardes',
+      days: 'jours',
+      hint: 'Indiquez une durée uniquement si le bucket n’a pas de durée de protection par défaut. Laissez vide pour appliquer les règles du bucket sans vérifier de minimum.',
       invalid: 'Saisissez un nombre entier de jours supérieur à zéro.',
       tooLong: 'Durée trop longue. Réduisez le nombre de jours.',
       warning:
         'Même un administrateur ne peut pas supprimer les fichiers avant terme. Vider le champ ou annuler les modifications conserve les protections existantes.',
-      probe:
-        'Le bucket peut conserver jusqu’à deux fichiers de test. Vous devrez peut-être les supprimer après la fin de la protection.',
-      confirm: 'Créer deux fichiers de test protégés dans {{bucket}} ?',
       minimum: 'Protection minimale contre la suppression en jours : {{days}}',
-      create: 'Créer les fichiers de test protégés',
       rules: 'La protection suit les règles du bucket',
       failed:
         'Impossible de vérifier la durée (jours : {{days}}). Demandez à l’administrateur de vérifier la durée par défaut et les autorisations.',
@@ -2962,7 +2967,7 @@ export const fr: typeof en = {
       title: 'Connexion réussie !',
       description: 'La connexion au stockage fonctionne',
     },
-    connectionTestFailed: 'Impossible de joindre le stockage : {{error}}',
+    connectionTestFailed: 'Échec du test du stockage : {{error}}',
     transfer: {
       title: 'Transférer le stockage vers un autre espace de travail',
       blockedByDatabases:
@@ -3034,6 +3039,17 @@ export const fr: typeof en = {
           notNeonCredentials: "Ce texte n'est pas un bloc d'identifiants Neon Object Storage",
           guide: 'Comment utiliser Neon Object Storage ?',
         },
+        invalidHost: 'Saisissez l’adresse du serveur S3.',
+        invalidScheme: 'Commencez l’adresse par http:// ou https://.',
+        removeCredentials:
+          'Supprimez @ ainsi que le nom d’utilisateur ou le mot de passe qui le précède.',
+        removeSuffix: 'Supprimez le signe ? ou # et tout ce qui suit.',
+        invalidPath:
+          'Séparez les segments par une seule barre oblique et gardez-en au plus une à la fin. Utilisez uniquement les lettres de A à Z et de a à z, les chiffres et les caractères -._~. Un segment ne peut pas se limiter à un ou deux points.',
+        disableVirtualHosting:
+          'Dans « Paramètres avancés », décochez « Utiliser le style virtual-hosted ».',
+        invalidRegion:
+          'Saisissez une région AWS, par exemple us-east-1, ou laissez ce champ vide pour la détection automatique.',
         endpointTooltip:
           "URL d'un endpoint compatible S3 personnalisé (facultatif, laissez vide pour AWS S3)",
         prefixTooltip:
